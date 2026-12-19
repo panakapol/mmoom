@@ -1,0 +1,2267 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เจ้าหลอกข่อย — ตัวอย่างแอป Android (ครบทุกหน้า + สาธิตโทรเข้า-รับสาย)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .app-font {
+      font-family: "Noto Sans Thai", "Sarabun", "Sukhumvit Set", "Leelawadee UI", "Thonburi", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .tap-scale {
+      transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1), opacity 0.14s ease, box-shadow 0.14s ease;
+    }
+    .tap-scale:active { transform: scale(0.97); }
+
+    @keyframes callPulse {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.07); opacity: 0.38; }
+    }
+    .call-ring-1 { animation: callPulse 2.1s ease-in-out infinite; }
+    .call-ring-2 { animation: callPulse 2.1s ease-in-out 0.35s infinite; }
+
+    @keyframes ringBounce {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      15% { transform: rotate(-10deg) scale(1.05); }
+      30% { transform: rotate(10deg) scale(1.05); }
+      45% { transform: rotate(-7deg) scale(1.03); }
+      60% { transform: rotate(7deg) scale(1.03); }
+      75% { transform: rotate(0deg) scale(1); }
+    }
+    .ring-bounce { animation: ringBounce 1.4s ease-in-out infinite; }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      18% { transform: scale(1.18); }
+      32% { transform: scale(1); }
+      48% { transform: scale(1.12); }
+      65% { transform: scale(1); }
+    }
+    .heart-beat { animation: heartBeat 1.5s ease-in-out infinite; }
+
+    @keyframes breatheOrb {
+      0%, 100% { transform: scale(0.76); }
+      45% { transform: scale(1.12); }
+      60% { transform: scale(1.12); }
+    }
+    .breathe-orb { animation: breatheOrb 5s ease-in-out infinite; }
+
+    @keyframes liveDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot { animation: liveDot 1.8s ease-in-out infinite; }
+
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-enter { animation: slideUp 0.22s cubic-bezier(0.2, 0, 0, 1) forwards; }
+
+    @keyframes dropDown {
+      from { transform: translateY(-20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .alert-drop { animation: dropDown 0.28s cubic-bezier(0.2, 0, 0, 1) forwards; }
+
+    .android-shell {
+      box-shadow:
+        0 24px 60px -12px rgba(20, 12, 6, 0.35),
+        0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen app-font">
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <!-- Top Studio Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--border)]">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm" style="background: linear-gradient(145deg, #E26F10, #D96813);">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5L4.5 5.8V11.3C4.5 16.3 7.7 20.8 12 22C16.3 20.8 19.5 16.3 19.5 11.3V5.8L12 2.5Z" fill="white"/>
+            <path d="M9.3 12.1L11.2 14L15 10" stroke="#E26F10" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-[var(--foreground)]">เจ้าหลอกข่อย · ตัวอย่างแอป Android</h1>
+            <span id="studio-plan-badge" class="text-xs px-2.5 py-0.5 rounded-full font-bold border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">ยังไม่เข้าสู่ระบบ</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">ล็อกอิน Free / Premium + สาธิตโทรเข้า-รับสายจริงพร้อมเสียงเรียกเข้า บทสนทนาจำลอง และโทรออก 1441</p>
+        </div>
+      </div>
+
+      <!-- Quick Top Controls -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button onclick="ensureLoggedInAndGo(() => startIncomingCallDemo('unknown'))" class="tap-scale inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-white shadow-sm cursor-pointer" style="background-color: #2E9D68;">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+          สาธิตโทรเข้า-รับสาย
+        </button>
+        <button onclick="studioQuickSwitchPlan('free')" class="tap-scale px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer hover:opacity-90">
+          บัญชี Free
+        </button>
+        <button onclick="studioQuickSwitchPlan('premium')" class="tap-scale px-3 py-1.5 rounded-full text-xs font-semibold text-white shadow-sm cursor-pointer" style="background-color: #E26F10;">
+          บัญชี Premium
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 lg:gap-8">
+
+      <!-- ANDROID PHONE MOCKUP -->
+      <div class="w-full max-w-[390px] shrink-0">
+        <div class="android-shell relative rounded-[42px] p-[10px] bg-[#1D1917] mx-auto">
+          <div class="hidden sm:block absolute -right-[3px] top-28 w-[3px] h-14 bg-[#2E2926] rounded-r"></div>
+          <div class="hidden sm:block absolute -right-[3px] top-48 w-[3px] h-9 bg-[#2E2926] rounded-r"></div>
+
+          <!-- Phone Screen Container -->
+          <div id="phone-screen" class="relative w-full h-[780px] rounded-[34px] overflow-hidden flex flex-col select-none" style="background-color: #FFFAF5; color: #2B1B10;">
+
+            <!-- Android Status Bar -->
+            <div id="status-bar" class="relative z-30 flex items-center justify-between px-6 pt-3 pb-2 text-xs font-semibold shrink-0 transition-colors duration-200" style="background-color: #FFFAF5; color: #2B1B10;">
+              <span class="tabular-nums">9:41</span>
+              <div class="w-3.5 h-3.5 rounded-full bg-[#120D0A] ring-2 ring-black/20"></div>
+              <div class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 18 14" fill="currentColor">
+                  <rect x="0" y="9" width="2.8" height="5" rx="1"/>
+                  <rect x="4.5" y="6.5" width="2.8" height="7.5" rx="1"/>
+                  <rect x="9" y="3.5" width="2.8" height="10.5" rx="1"/>
+                  <rect x="13.5" y="0.5" width="2.8" height="13.5" rx="1"/>
+                </svg>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                  <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+                  <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+                  <circle cx="12" cy="19.5" r="1.2" fill="currentColor"/>
+                </svg>
+                <div class="flex items-center gap-0.5">
+                  <div class="w-5 h-2.5 rounded-[3px] border border-current p-[1.5px] flex items-center">
+                    <div class="w-full h-full rounded-[1px] bg-current"></div>
+                  </div>
+                  <div class="w-[1.5px] h-1.5 rounded-r bg-current"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- MAIN SCROLLABLE VIEWPORT -->
+            <div id="screen-viewport" class="flex-1 overflow-y-auto no-scrollbar relative"></div>
+
+            <!-- BOTTOM NAVIGATION BAR -->
+            <nav id="bottom-nav" class="shrink-0 px-2 pt-2 pb-1 border-t transition-all" style="background-color: #FFF7F0; border-color: #F2E3D5;">
+              <div class="grid grid-cols-5 gap-0.5" id="bottom-nav-items"></div>
+              <div class="flex justify-center pt-2 pb-1">
+                <div class="w-28 h-1 rounded-full" style="background-color: #C9B5A3;"></div>
+              </div>
+            </nav>
+
+            <!-- AUTH GESTURE BAR -->
+            <div id="auth-gesture-bar" class="hidden shrink-0 flex justify-center py-2.5" style="background-color: #FFFAF5;">
+              <div class="w-28 h-1 rounded-full" style="background-color: #C9B5A3;"></div>
+            </div>
+
+            <!-- OVERLAY LAYER: Incoming Call / Active Call / Outgoing Call -->
+            <div id="overlay-layer" class="hidden absolute inset-0 z-40 flex flex-col"></div>
+
+            <!-- BOTTOM SHEET LAYER -->
+            <div id="sheet-layer" class="hidden absolute inset-0 z-50 flex flex-col justify-end" style="background-color: rgba(25, 14, 7, 0.48);"></div>
+
+            <!-- TOAST MESSAGE -->
+            <div id="toast-box" class="hidden absolute top-14 left-4 right-4 z-[60] pointer-events-none flex justify-center">
+              <div id="toast-text" class="px-4 py-2.5 rounded-2xl text-xs font-semibold text-white shadow-lg text-center" style="background-color: #2B1B10;"></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- SIDE PANEL: CALL DEMO LAUNCHER + SCREEN JUMPER -->
+      <div class="w-full max-w-[390px] lg:max-w-sm space-y-4">
+
+        <!-- Interactive Call Simulator Card -->
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[var(--foreground)]">สาธิตการโทรเข้า – รับสาย – โทรออก</h2>
+            <button id="sound-toggle-btn" onclick="toggleDemoSound()" class="tap-scale text-xs px-2.5 py-1 rounded-full font-semibold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer">
+              เสียงเรียกเข้า: เปิด
+            </button>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            กดจำลองสายเข้าด้านล่าง แล้วลองกด <strong>รับสาย</strong> เพื่อดูบทสนทนามิจฉาชีพ + ระบบเฝ้าชีพจร (Premium) หรือเฝ้าลมหายใจ (Free) ทำงานอัตโนมัติ
+          </p>
+          <div class="grid grid-cols-1 gap-2 text-xs">
+            <button onclick="ensureLoggedInAndGo(() => startIncomingCallDemo('unknown'))" class="tap-scale w-full text-left p-3 rounded-xl border border-[#E26F10]/50 hover:border-[#E26F10] flex items-center justify-between gap-2 cursor-pointer bg-[var(--background)]">
+              <div>
+                <div class="font-bold" style="color: #E26F10;">1. สายเข้าเบอร์แปลก (081-234-5678)</div>
+                <div class="text-[var(--muted-foreground)] mt-0.5">ขึ้นการ์ดเตือน "เบอร์ใหม่เอี่ยม" → กดรับสายได้</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-white font-bold shrink-0" style="background-color: #2E9D68;">โทรเข้า</span>
+            </button>
+
+            <button onclick="ensureLoggedInAndGo(() => startIncomingCallDemo('danger'))" class="tap-scale w-full text-left p-3 rounded-xl border border-[#D32F4A]/40 hover:border-[#D32F4A] flex items-center justify-between gap-2 cursor-pointer bg-[var(--background)]">
+              <div>
+                <div class="font-bold" style="color: #D32F4A;">2. สายเข้ามิจฉาชีพเสี่ยงสูง (099-888-7777)</div>
+                <div class="text-[var(--muted-foreground)] mt-0.5">แอบอ้างเจ้าหน้าที่รัฐ · มีคนแจ้ง 64 ครั้ง</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-white font-bold shrink-0" style="background-color: #D32F4A;">โทรเข้า</span>
+            </button>
+
+            <button onclick="ensureLoggedInAndGo(() => startOutgoingCall('1441', 'สายด่วนศูนย์ AOC 1441', 'hotline'))" class="tap-scale w-full text-left p-3 rounded-xl border border-[var(--border)] hover:border-[#E26F10] flex items-center justify-between gap-2 cursor-pointer bg-[var(--background)]">
+              <div>
+                <div class="font-bold text-[var(--foreground)]">3. สาธิตโทรออกสายด่วน 1441</div>
+                <div class="text-[var(--muted-foreground)] mt-0.5">จำลองการโทรขอคำปรึกษาและอายัดบัญชี</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-white font-bold shrink-0" style="background-color: #E26F10;">โทรออก</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Screen Jumper -->
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[var(--foreground)]">ข้ามไปดูแต่ละหน้าจอ</h2>
+            <span id="side-plan-pill" class="text-xs px-2 py-0.5 rounded-full font-bold" style="background-color: #FFF3E7; color: #D96813;">ยังไม่ล็อกอิน</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button onclick="openAuthScreen()" class="tap-scale text-left p-2.5 rounded-xl border border-[var(--border)] hover:border-[#E26F10] cursor-pointer bg-[var(--background)]">
+              <div class="font-semibold text-[var(--foreground)]">ล็อกอิน / สมัคร</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Free / Premium</div>
+            </button>
+            <button onclick="ensureLoggedInAndGo(() => switchTab('home'))" class="tap-scale text-left p-2.5 rounded-xl border border-[var(--border)] hover:border-[#E26F10] cursor-pointer bg-[var(--background)]">
+              <div class="font-semibold text-[var(--foreground)]">หน้าแรก</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">สถานะ + ประวัติสาย</div>
+            </button>
+            <button onclick="ensureLoggedInAndGo(() => openCheckTab('phone', '081-234-5678'))" class="tap-scale text-left p-2.5 rounded-xl border border-[var(--border)] hover:border-[#E26F10] cursor-pointer bg-[var(--background)]">
+              <div class="font-semibold text-[var(--foreground)]">ตรวจเบอร์ / บัญชี</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">เช็กมิจฉาชีพ</div>
+            </button>
+            <button onclick="ensureLoggedInAndGo(() => switchTab('emergency'))" class="tap-scale text-left p-2.5 rounded-xl border border-[var(--border)] hover:border-[#E26F10] cursor-pointer bg-[var(--background)]">
+              <div class="font-semibold text-[var(--foreground)]">ฉุกเฉิน + เพิ่มเบอร์</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">โทรออกได้จริง</div>
+            </button>
+            <button onclick="ensureLoggedInAndGo(() => openAccountSubScreen('smartwatch'))" class="tap-scale text-left p-2.5 rounded-xl border border-[var(--border)] hover:border-[#E26F10] cursor-pointer bg-[var(--background)]">
+              <div class="font-semibold text-[var(--foreground)]">เชื่อม Smartwatch</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Watch S9 · 78 BPM</div>
+            </button>
+            <button onclick="ensureLoggedInAndGo(() => openAccountSubScreen('packages'))" class="tap-scale text-left p-2.5 rounded-xl border border-[var(--border)] hover:border-[#E26F10] cursor-pointer bg-[var(--background)]">
+              <div class="font-semibold text-[var(--foreground)]">เลือกแพ็กเกจ</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Free & Premium ฿59</div>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // WEB AUDIO API TONE GENERATOR (Ringtone / Dial Tone / Alert Chime — Zero CDN)
+    // =========================================================================
+    let audioCtx = null;
+    let ringInterval = null;
+    let soundEnabled = true;
+
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playTone(freq, durationMs, gainVal = 0.06, delayMs = 0, type = 'sine') {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const start = ctx.currentTime + delayMs / 1000;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(gainVal, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + durationMs / 1000);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + durationMs / 1000 + 0.02);
+    }
+
+    function playRingBurst() {
+      playTone(587.33, 180, 0.055, 0);
+      playTone(783.99, 220, 0.055, 190);
+      playTone(659.25, 180, 0.045, 430);
+      playTone(880.0, 260, 0.055, 620);
+    }
+
+    function startRingtone() {
+      stopRingtone();
+      if (!soundEnabled) return;
+      playRingBurst();
+      ringInterval = setInterval(playRingBurst, 2200);
+    }
+
+    function startDialTone() {
+      stopRingtone();
+      if (!soundEnabled) return;
+      const burst = () => {
+        playTone(425, 650, 0.04, 0, 'sine');
+      };
+      burst();
+      ringInterval = setInterval(burst, 1900);
+    }
+
+    function stopRingtone() {
+      if (ringInterval) { clearInterval(ringInterval); ringInterval = null; }
+    }
+
+    function playAlertChime() {
+      playTone(660, 150, 0.06, 0);
+      playTone(880, 220, 0.06, 160);
+    }
+
+    function toggleDemoSound() {
+      soundEnabled = !soundEnabled;
+      if (!soundEnabled) stopRingtone();
+      const btn = document.getElementById('sound-toggle-btn');
+      if (btn) btn.textContent = `เสียงเรียกเข้า: ${soundEnabled ? 'เปิด' : 'ปิด'}`;
+      showToast(soundEnabled ? 'เปิดเสียงเรียกเข้าจำลองแล้ว' : 'ปิดเสียงเรียกเข้าจำลองแล้ว');
+    }
+
+    // =========================================================================
+    // ACCOUNTS & APP STATE
+    // =========================================================================
+    const FREE_CONTACT_LIMIT = 1;
+
+    const accountsDB = [
+      {
+        email: 'somchai@example.com',
+        password: '123456',
+        name: 'สมชาย ใจดี',
+        plan: 'free',
+        contacts: [
+          { id: 1, name: 'แม่', phone: '081-999-4567' }
+        ]
+      },
+      {
+        email: 'somchai.pro@example.com',
+        password: '123456',
+        name: 'สมชาย ใจดี',
+        plan: 'premium',
+        contacts: [
+          { id: 1, name: 'แม่', phone: '081-999-4567' },
+          { id: 2, name: 'พ่อ', phone: '089-777-1234' }
+        ]
+      }
+    ];
+
+    const state = {
+      isLoggedIn: false,
+      authTab: 'login',
+      showPassword: false,
+      currentUser: null,
+      activeTab: 'home',
+      accountSubScreen: null,
+      checkMode: 'phone',
+      phoneQuery: '081-234-5678',
+      accountBank: 'ธนาคารกสิกรไทย',
+      accountQuery: '123-4-56789-0',
+      blockedCount: 38,
+      protectionActive: true,
+      tipExpandedId: null,
+      emergencyStepsDone: { 1: false, 2: false, 3: false },
+      smartwatch: {
+        connected: true,
+        model: 'Watch S9',
+        bpm: 78,
+        battery: 82,
+        intervalSec: 5,
+        vibrateOnWatch: true,
+        unknownCallsOnly: true,
+        phoneSoundAlert: false
+      },
+      settings: {
+        pushRiskAlert: true,
+        pushTips: true
+      },
+      notifications: [
+        { id: 1, title: 'แจ้งเตือนสายเสี่ยงสูง', desc: '081-234-5678 ถูกรายงาน 38 ครั้ง (แอบอ้างเจ้าหน้าที่รัฐ)', time: '10 นาทีที่แล้ว', type: 'danger', unread: true },
+        { id: 2, title: 'ระบบป้องกันทำงานอยู่', desc: 'คัดกรองสายแปลกและตรวจสอบประวัติเบอร์ให้อัตโนมัติ', time: '1 ชั่วโมงที่แล้ว', type: 'info', unread: true },
+        { id: 3, title: 'อัปเดตฐานข้อมูลมิจฉาชีพ', desc: 'เพิ่มเบอร์เสี่ยงและบัญชีต้องสงสัยใหม่ 1,240 รายการ', time: 'เมื่อวาน', type: 'success', unread: false }
+      ],
+      callSession: {
+        active: false,
+        mode: null, // incoming | bpm | breath | outgoing
+        number: '081-234-5678',
+        calleeName: '',
+        outgoingKind: 'contact', // hotline | contact
+        outgoingConnected: false,
+        incomingType: 'unknown', // unknown | danger | family
+        seconds: 0,
+        timerId: null,
+        connectTimerId: null,
+        speakerOn: false,
+        mutedOn: false,
+        monitorOn: true,
+        alertActive: false,
+        bpmValue: 78,
+        dialogueLine: '',
+        calmGuideOpen: false,
+        calmCountdown: 10,
+        calmTimerId: null
+      }
+    };
+
+    const phoneDB = {
+      '0812345678': { status: 'danger', display: '081-234-5678', reports: 38, firstSeen: '3 วันที่แล้ว', pattern: 'แอบอ้างเจ้าหน้าที่รัฐ' },
+      '0998887777': { status: 'danger', display: '099-888-7777', reports: 64, firstSeen: '1 สัปดาห์ที่แล้ว', pattern: 'แอบอ้างเจ้าหน้าที่รัฐ · เร่งโอนเงิน' },
+      '0891112222': { status: 'safe', display: '089-111-2222', label: 'ศูนย์บริการลูกค้า (ยืนยันแล้ว)' },
+      '0625550199': { status: 'unknown', display: '062-555-0199' }
+    };
+
+    const accountDB = {
+      '1234567890': { status: 'safe', display: '123-4-56789-0', bank: 'ธนาคารกสิกรไทย' },
+      '9876543210': { status: 'danger', display: '987-6-54321-0', bank: 'ธนาคารไทยพาณิชย์', reports: 21, firstSeen: '5 วันที่แล้ว', pattern: 'บัญชีม้า · หลอกโอนเงินค่าพัสดุ' }
+    };
+
+    const thaiBanks = [
+      'ธนาคารกสิกรไทย', 'ธนาคารไทยพาณิชย์', 'ธนาคารกรุงไทย', 'ธนาคารกรุงเทพ',
+      'ธนาคารกรุงศรีอยุธยา', 'ธนาคารทหารไทยธนชาต (ttb)', 'ธนาคารออมสิน', 'พร้อมเพย์ (PromptPay)'
+    ];
+
+    const carouselTips = [
+      { title: 'ใจเย็น ๆ อย่าเพิ่งรีบโอนเงิน', desc: 'ถ้าถูกเร่งให้โอนทันที นั่นคือสัญญาณมิจฉาชีพเด้อ' },
+      { title: 'ไม่บอกรหัส OTP กับใครเด้อ', desc: 'ธนาคารไม่เคยโทรมาขอรหัสจากคุณ' },
+      { title: 'ตำรวจ ไม่สั่งโอนเงินทางโทรศัพท์', desc: 'วางสายแล้วโทรกลับเบอร์จริงของหน่วยงานก่อนเด้อ' }
+    ];
+
+    const scamTipsList = [
+      {
+        id: 'gov', icon: 'shield', title: 'แอบอ้างเป็นเจ้าหน้าที่รัฐ', short: 'หน่วยงานรัฐไม่โทรมาให้โอนเงินตรวจสอบ',
+        details: [
+          'ตำรวจ ศาล ปปง. หรือกรมสรรพากร ไม่มีนโยบายโทรให้โอนเงินเพื่อตรวจสอบบัญชีเด็ดขาด',
+          'มักขู่ว่าคุณมีคดีฟอกเงินหรือพัสดุผิดกฎหมาย และห้ามบอกคนรอบข้าง',
+          'วิธีรับมือ: วางสายทันที แล้วโทรเช็กกับเบอร์ทางการของหน่วยงานด้วยตัวเอง'
+        ]
+      },
+      {
+        id: 'invest', icon: 'bank', title: 'ชวนลงทุนกำไรสูงเกินจริง', short: 'ยิ่งเร่งให้รีบโอน ยิ่งต้องสงสัย',
+        details: [
+          'อ้างผลตอบแทน 10–30% ต่อวัน หรือการันตีกำไรไม่มีขาดทุน',
+          'ช่วงแรกอาจยอมให้ถอนเงินก้อนเล็กเพื่อสร้างความเชื่อใจ ก่อนหลอกให้ลงก้อนใหญ่',
+          'วิธีรับมือ: ตรวจสอบรายชื่อผู้ให้บริการกับ ก.ล.ต. ก่อนลงทุนทุกครั้ง'
+        ]
+      },
+      {
+        id: 'family', icon: 'phone', title: 'ญาติขอเงินด่วน', short: 'วางสายแล้วโทรหาญาติโดยตรงก่อนโอน',
+        details: [
+          'แฮกบัญชีแชตหรือใช้เสียงคล้ายคนรู้จัก อ้างว่าเกิดอุบัติเหตุหรือต้องใช้เงินด่วน',
+          'มักให้โอนเข้าบัญชีชื่อคนอื่น โดยอ้างว่าบัญชีตัวเองมีปัญหา',
+          'วิธีรับมือ: โทรกลับเบอร์ส่วนตัวของญาติ หรือวิดีโอคอลยืนยันตัวตนก่อนเสมอ'
+        ]
+      },
+      {
+        id: 'sms', icon: 'bell', title: 'ลิงก์พัสดุและ SMS ปลอม', short: 'อย่ากดลิงก์จากเบอร์ที่ไม่รู้จัก',
+        details: [
+          'ส่ง SMS อ้างชื่อขนส่ง ธนาคาร หรือการไฟฟ้า ให้กดลิงก์เพื่อรับเงินคืนหรือเคลียร์พัสดุ',
+          'อาจหลอกให้ดาวน์โหลดไฟล์ .apk เพื่อควบคุมมือถือ Android จากระยะไกล',
+          'วิธีรับมือ: ลบข้อความทิ้งทันที และไม่ติดตั้งแอปนอก Google Play Store'
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function isPremium() { return Boolean(state.currentUser && state.currentUser.plan === 'premium'); }
+    function getContacts() { return state.currentUser ? state.currentUser.contacts : []; }
+    function canAddEmergencyContact() { return isPremium() || getContacts().length < FREE_CONTACT_LIMIT; }
+    function cleanDigits(str) { return (str || '').replace(/\D/g, ''); }
+    function formatTimer(sec) {
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-text');
+      text.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+    }
+
+    function updateStatusBarTheme(mode) {
+      const bar = document.getElementById('status-bar');
+      if (mode === 'orange') { bar.style.backgroundColor = '#E26F10'; bar.style.color = '#FFFFFF'; }
+      else if (mode === 'dark') { bar.style.backgroundColor = '#25160D'; bar.style.color = '#FFFFFF'; }
+      else { bar.style.backgroundColor = '#FFFAF5'; bar.style.color = '#2B1B10'; }
+    }
+
+    function updateStudioBadges() {
+      const topBadge = document.getElementById('studio-plan-badge');
+      const sidePill = document.getElementById('side-plan-pill');
+      if (!state.isLoggedIn || !state.currentUser) {
+        topBadge.textContent = 'ยังไม่เข้าสู่ระบบ';
+        topBadge.style.backgroundColor = '';
+        topBadge.style.color = '';
+        sidePill.textContent = 'ยังไม่ล็อกอิน';
+        sidePill.style.backgroundColor = '#EFE7DF';
+        sidePill.style.color = '#7C6352';
+      } else if (isPremium()) {
+        topBadge.textContent = `ล็อกอินแล้ว · Premium (${state.currentUser.name})`;
+        topBadge.style.backgroundColor = '#E26F10';
+        topBadge.style.color = '#FFFFFF';
+        sidePill.textContent = 'กำลังใช้ Premium';
+        sidePill.style.backgroundColor = '#E26F10';
+        sidePill.style.color = '#FFFFFF';
+      } else {
+        topBadge.textContent = `ล็อกอินแล้ว · Free (${state.currentUser.name})`;
+        topBadge.style.backgroundColor = '#FFF3E7';
+        topBadge.style.color = '#D96813';
+        sidePill.textContent = 'กำลังใช้ Free';
+        sidePill.style.backgroundColor = '#FFF3E7';
+        sidePill.style.color = '#D96813';
+      }
+    }
+
+    // =========================================================================
+    // INLINE SVG ICONS
+    // =========================================================================
+    const icons = {
+      shieldCheck: (cls = 'w-6 h-6') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5L4.5 5.8V11.3C4.5 16.3 7.7 20.8 12 22C16.3 20.8 19.5 16.3 19.5 11.3V5.8L12 2.5Z"/><path d="M9.2 12.1L11.2 14.1L15 10.1"/></svg>`,
+      shield: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5L4.5 5.8V11.3C4.5 16.3 7.7 20.8 12 22C16.3 20.8 19.5 16.3 19.5 11.3V5.8L12 2.5Z"/><path d="M12 8.5V12.5"/><circle cx="12" cy="15.5" r="0.8" fill="currentColor"/></svg>`,
+      bell: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
+      search: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><path d="M20 20l-3.5-3.5"/></svg>`,
+      bulb: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>`,
+      phone: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`,
+      phoneOff: (cls = 'w-6 h-6') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07"/><path d="M6.05 6.05A19.79 19.79 0 0 0 2 11.18"/><path d="M22 2L2 22"/><path d="M4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91"/></svg>`,
+      micOff: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>`,
+      bank: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18"/><path d="M4 20h16"/><path d="M12 3l9 5H3l9-5z"/><path d="M6 10v7"/><path d="M10 10v7"/><path d="M14 10v7"/><path d="M18 10v7"/></svg>`,
+      heart: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+      heartSolid: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+      heartPulse: (cls = 'w-6 h-6') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.57L12 20l-7.5-7.43A5 5 0 1 1 12 6.01a5 5 0 1 1 7.5 6.56z"/><path d="M7.5 12h2l1.2-2.2 1.8 4.4 1.2-2.2h2.8"/></svg>`,
+      watch: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5.5"/><polyline points="12 9.5 12 12 13.8 13"/><path d="M9.5 6.8l.7-3.3a1 1 0 0 1 1-.8h1.6a1 1 0 0 1 1 .8l.7 3.3"/><path d="M14.5 17.2l-.7 3.3a1 1 0 0 1-1 .8h-1.6a1 1 0 0 1-1-.8l-.7-3.3"/></svg>`,
+      crown: (cls = 'w-6 h-6') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l1.8-9.5 4.7 4L12 5.5l2.5 6 4.7-4L21 17H3z"/><path d="M4 20h16"/></svg>`,
+      wind: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>`,
+      home: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>`,
+      user: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg>`,
+      users: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+      alertTriangle: (cls = 'w-6 h-6') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+      chevronRight: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>`,
+      chevronLeft: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>`,
+      chevronDown: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`,
+      x: (cls = 'w-6 h-6') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>`,
+      volume: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+      lock: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+      mail: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>`,
+      eye: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+      check: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      plus: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>`,
+      trash: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`
+    };
+
+    // =========================================================================
+    // AUTHENTICATION FLOW
+    // =========================================================================
+    function openAuthScreen(tab = 'login') {
+      closeOverlay();
+      closeSheet();
+      state.isLoggedIn = false;
+      state.authTab = tab;
+      render();
+      document.getElementById('screen-viewport').scrollTop = 0;
+    }
+
+    function setAuthTab(tab) { state.authTab = tab; render(); }
+    function toggleShowPassword() { state.showPassword = !state.showPassword; render(); }
+
+    function quickLoginDemo(plan) {
+      const target = accountsDB.find(a => a.plan === plan) || accountsDB[0];
+      state.currentUser = target;
+      state.isLoggedIn = true;
+      state.activeTab = 'home';
+      state.accountSubScreen = null;
+      render();
+      showToast(`เข้าสู่ระบบสำเร็จ (${plan === 'premium' ? 'บัญชี Premium' : 'บัญชี Free'})`);
+    }
+
+    function studioQuickSwitchPlan(plan) {
+      closeOverlay();
+      closeSheet();
+      if (!state.isLoggedIn || !state.currentUser) {
+        quickLoginDemo(plan);
+        return;
+      }
+      state.currentUser.plan = plan;
+      render();
+      showToast(plan === 'premium' ? 'สลับเป็นโหมด Premium แล้ว — ปลดล็อกทุกฟีเจอร์!' : 'สลับเป็นโหมด Free แล้ว — จำกัดสิทธิ์ตามแพ็กเกจ Free');
+    }
+
+    function ensureLoggedInAndGo(fn) {
+      if (!state.isLoggedIn || !state.currentUser) {
+        state.currentUser = accountsDB[0];
+        state.isLoggedIn = true;
+        render();
+      }
+      fn();
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const found = accountsDB.find(a => a.email.toLowerCase() === email && a.password === password);
+      if (!found) {
+        showToast('อีเมลหรือรหัสผ่านไม่ถูกต้อง (ลองใช้ปุ่มทดลองด้านล่างได้)');
+        return;
+      }
+      state.currentUser = found;
+      state.isLoggedIn = true;
+      state.activeTab = 'home';
+      state.accountSubScreen = null;
+      render();
+      showToast(`ยินดีต้อนรับคุณ${found.name}!`);
+    }
+
+    function handleRegisterSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const password = document.getElementById('reg-password').value;
+      const plan = document.getElementById('reg-plan').value;
+      if (!name || !email || password.length < 4) { showToast('กรุณากรอกข้อมูลให้ครบ'); return; }
+      if (accountsDB.find(a => a.email.toLowerCase() === email)) { showToast('อีเมลนี้ถูกใช้งานแล้ว'); return; }
+      const newAcc = { email, password, name, plan, contacts: [{ id: Date.now(), name: 'แม่', phone: '081-999-4567' }] };
+      accountsDB.push(newAcc);
+      state.currentUser = newAcc;
+      state.isLoggedIn = true;
+      state.activeTab = 'home';
+      state.accountSubScreen = null;
+      render();
+      showToast(`สร้างบัญชีสำเร็จ! (${plan === 'premium' ? 'Premium' : 'Free'})`);
+    }
+
+    function openLogoutConfirmSheet() {
+      openSheet(`
+        <div class="text-center space-y-3 py-1">
+          <div class="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center" style="background-color: #FFF1F3; color: #D32F4A;">${icons.user('w-6 h-6')}</div>
+          <div>
+            <div class="text-lg font-bold">ออกจากระบบ?</div>
+            <div class="text-xs mt-1" style="color: #7C6352;">คุณสามารถกลับมาล็อกอินบัญชี Free หรือ Premium ได้ตลอดเวลา</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-2">
+            <button onclick="closeSheet()" class="tap-scale py-3 rounded-full text-sm font-bold cursor-pointer" style="background-color: #FFF3E7; color: #7C6352;">ยกเลิก</button>
+            <button onclick="performLogout()" class="tap-scale py-3 rounded-full text-sm font-bold text-white cursor-pointer" style="background-color: #D32F4A;">ออกจากระบบ</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function performLogout() {
+      closeSheet();
+      closeOverlay();
+      state.isLoggedIn = false;
+      state.currentUser = null;
+      state.authTab = 'login';
+      render();
+      showToast('ออกจากระบบเรียบร้อยแล้ว');
+    }
+
+    function renderAuthScreen() {
+      const isLogin = state.authTab === 'login';
+      return `
+        <div class="px-5 pt-4 pb-6 space-y-5">
+          <div class="text-center space-y-2.5 pt-2">
+            <div class="w-16 h-16 rounded-[22px] mx-auto flex items-center justify-center text-white shadow-md" style="background: linear-gradient(145deg, #E26F10 0%, #D96813 100%);">
+              ${icons.shieldCheck('w-9 h-9')}
+            </div>
+            <div>
+              <h1 class="text-[26px] font-bold tracking-tight leading-tight" style="color: #E26F10;">เจ้าหลอกข่อย</h1>
+              <p class="text-xs font-medium mt-0.5" style="color: #7C6352;">หยุดคิดก่อนเชื่อ ปลอดภัยก่อนโอน</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 p-1 rounded-full" style="background-color: #FFF3E7;">
+            <button onclick="setAuthTab('login')" class="tap-scale py-2.5 rounded-full text-sm font-bold transition-all cursor-pointer" style="background-color: ${isLogin ? '#E26F10' : 'transparent'}; color: ${isLogin ? '#FFFFFF' : '#7C6352'};">เข้าสู่ระบบ</button>
+            <button onclick="setAuthTab('register')" class="tap-scale py-2.5 rounded-full text-sm font-bold transition-all cursor-pointer" style="background-color: ${!isLogin ? '#E26F10' : 'transparent'}; color: ${!isLogin ? '#FFFFFF' : '#7C6352'};">สมัครสมาชิก</button>
+          </div>
+
+          ${isLogin ? `
+            <form onsubmit="handleLoginSubmit(event)" class="bg-white rounded-[24px] p-5 shadow-sm border border-[#F5E9DE] space-y-3.5">
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold" style="color: #5C4334;">อีเมล</label>
+                <div class="flex items-center gap-2.5 rounded-2xl px-3.5 py-3 border border-[#E7D8CA] focus-within:border-[#E26F10]">
+                  <span style="color: #9B8573;">${icons.mail('w-4 h-4')}</span>
+                  <input id="login-email" type="email" required value="somchai@example.com" class="w-full text-sm bg-transparent outline-none" style="color: #2B1B10;" />
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold" style="color: #5C4334;">รหัสผ่าน</label>
+                <div class="flex items-center gap-2.5 rounded-2xl px-3.5 py-3 border border-[#E7D8CA] focus-within:border-[#E26F10]">
+                  <span style="color: #9B8573;">${icons.lock('w-4 h-4')}</span>
+                  <input id="login-password" type="${state.showPassword ? 'text' : 'password'}" required value="123456" class="w-full text-sm bg-transparent outline-none" style="color: #2B1B10;" />
+                  <button type="button" onclick="toggleShowPassword()" class="cursor-pointer" style="color: #9B8573;">${icons.eye('w-4 h-4')}</button>
+                </div>
+              </div>
+              <button type="submit" class="tap-scale w-full py-3.5 rounded-full text-[15px] font-bold text-white shadow-sm cursor-pointer mt-1" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">เข้าสู่ระบบ</button>
+            </form>
+
+            <div class="space-y-2.5">
+              <div class="flex items-center gap-2 text-xs" style="color: #8A715E;">
+                <div class="h-px flex-1" style="background-color: #ECDED2;"></div>
+                <span>ทดลองเข้าสู่ระบบด่วน</span>
+                <div class="h-px flex-1" style="background-color: #ECDED2;"></div>
+              </div>
+
+              <button onclick="quickLoginDemo('free')" class="tap-scale w-full bg-white rounded-[20px] p-3.5 border border-[#EDE0D4] flex items-center justify-between text-left shadow-sm cursor-pointer">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background-color: #FFF3E7; color: #D96813;">${icons.user('w-5 h-5')}</div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold">เข้าบัญชี Free</div>
+                    <div class="text-xs truncate" style="color: #8A715E;">ผู้ติดต่อ 1 คน · รับสายเฝ้าลมหายใจ</div>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold shrink-0" style="background-color: #FFF3E7; color: #D96813;">Free</span>
+              </button>
+
+              <button onclick="quickLoginDemo('premium')" class="tap-scale w-full rounded-[20px] p-3.5 flex items-center justify-between text-left text-white shadow-sm cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background-color: rgba(255,255,255,0.2);">${icons.crown('w-5 h-5')}</div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold">เข้าบัญชี Premium</div>
+                    <div class="text-xs text-white/90 truncate">เชื่อมนาฬิกา + เพิ่มเบอร์ฉุกเฉินไม่จำกัด</div>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-white text-xs font-bold shrink-0" style="color: #E26F10;">฿59</span>
+              </button>
+            </div>
+          ` : `
+            <form onsubmit="handleRegisterSubmit(event)" class="bg-white rounded-[24px] p-5 shadow-sm border border-[#F5E9DE] space-y-3">
+              <div class="space-y-1">
+                <label class="text-xs font-bold" style="color: #5C4334;">ชื่อ-นามสกุล</label>
+                <input id="reg-name" type="text" required placeholder="เช่น มานี มีสุข" class="w-full rounded-2xl px-3.5 py-2.5 text-sm border border-[#E7D8CA] outline-none focus:border-[#E26F10]" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-xs font-bold" style="color: #5C4334;">อีเมล</label>
+                <input id="reg-email" type="email" required placeholder="name@example.com" class="w-full rounded-2xl px-3.5 py-2.5 text-sm border border-[#E7D8CA] outline-none focus:border-[#E26F10]" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-xs font-bold" style="color: #5C4334;">รหัสผ่าน</label>
+                <input id="reg-password" type="password" required placeholder="อย่างน้อย 4 ตัวอักษร" class="w-full rounded-2xl px-3.5 py-2.5 text-sm border border-[#E7D8CA] outline-none focus:border-[#E26F10]" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-xs font-bold" style="color: #5C4334;">เลือกแพ็กเกจเริ่มต้น</label>
+                <select id="reg-plan" class="w-full rounded-2xl px-3.5 py-2.5 text-sm border border-[#E7D8CA] bg-white outline-none focus:border-[#E26F10]">
+                  <option value="free">Free (ฟรีตลอด — จำกัดสิทธิ์พื้นฐาน)</option>
+                  <option value="premium">Premium (฿59/เดือน — ปลดล็อกทุกฟีเจอร์)</option>
+                </select>
+              </div>
+              <button type="submit" class="tap-scale w-full py-3.5 rounded-full text-[15px] font-bold text-white shadow-sm cursor-pointer mt-2" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">สร้างบัญชีและเข้าใช้งาน</button>
+            </form>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // PREMIUM LOCK SHEET
+    // =========================================================================
+    function openPremiumLockSheet(featureName, detailText) {
+      openSheet(`
+        <div class="text-center space-y-3.5 py-1">
+          <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center text-white shadow-md" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">${icons.crown('w-7 h-7')}</div>
+          <div>
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold mb-1.5" style="background-color: #FFF3E7; color: #D96813;">${icons.lock('w-3 h-3')} เฉพาะสมาชิก Premium</span>
+            <div class="text-lg font-bold">${featureName}</div>
+            <p class="text-xs mt-1 leading-relaxed" style="color: #7C6352;">${detailText}</p>
+          </div>
+          <div class="rounded-2xl p-3.5 text-left text-xs space-y-1.5" style="background-color: #FFF8F2; color: #4D3628;">
+            <div class="flex items-center gap-2"><span style="color: #E26F10;">${icons.check('w-3.5 h-3.5')}</span> เชื่อม Smartwatch เฝ้าชีพจรแบบเรียลไทม์</div>
+            <div class="flex items-center gap-2"><span style="color: #E26F10;">${icons.check('w-3.5 h-3.5')}</span> เตือนถามว่าคุณโอเคไหม ระหว่างคุยสาย (118 BPM)</div>
+            <div class="flex items-center gap-2"><span style="color: #E26F10;">${icons.check('w-3.5 h-3.5')}</span> เพิ่มผู้ติดต่อฉุกเฉินได้ไม่จำกัด</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button onclick="closeSheet()" class="tap-scale py-3 rounded-full text-sm font-bold cursor-pointer" style="background-color: #FFF3E7; color: #7C6352;">ไว้ทีหลัง</button>
+            <button onclick="closeSheet(); openAccountSubScreen('packages')" class="tap-scale py-3 rounded-full text-sm font-bold text-white cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">ดูแพ็กเกจ ฿59</button>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // NAVIGATION & RENDER
+    // =========================================================================
+    function switchTab(tab) {
+      closeOverlay();
+      closeSheet();
+      state.activeTab = tab;
+      state.accountSubScreen = null;
+      render();
+      document.getElementById('screen-viewport').scrollTop = 0;
+    }
+
+    function openCheckTab(mode, query) {
+      closeOverlay();
+      closeSheet();
+      state.activeTab = 'check';
+      state.checkMode = mode;
+      if (mode === 'phone' && query !== undefined) state.phoneQuery = query;
+      if (mode === 'account' && query !== undefined) state.accountQuery = query;
+      render();
+      document.getElementById('screen-viewport').scrollTop = 0;
+    }
+
+    function openAccountSubScreen(sub) {
+      closeOverlay();
+      closeSheet();
+      state.activeTab = 'account';
+      state.accountSubScreen = sub;
+      render();
+      document.getElementById('screen-viewport').scrollTop = 0;
+    }
+
+    function backToAccountMain() {
+      state.accountSubScreen = null;
+      render();
+      document.getElementById('screen-viewport').scrollTop = 0;
+    }
+
+    function renderBottomNav() {
+      const navItems = [
+        { id: 'home', label: 'หน้าแรก', icon: icons.home },
+        { id: 'check', label: 'ตรวจสอบ', icon: icons.search },
+        { id: 'tips', label: 'ทริค', icon: icons.bulb },
+        { id: 'emergency', label: 'ฉุกเฉิน', icon: icons.phone },
+        { id: 'account', label: 'บัญชี', icon: icons.user }
+      ];
+      document.getElementById('bottom-nav-items').innerHTML = navItems.map(item => {
+        const active = state.activeTab === item.id;
+        return `
+          <button onclick="switchTab('${item.id}')" class="tap-scale flex flex-col items-center justify-center gap-0.5 py-0.5 cursor-pointer">
+            <div class="w-12 h-7 rounded-full flex items-center justify-center transition-colors" style="background-color: ${active ? '#FFE5CE' : 'transparent'}; color: ${active ? '#E26F10' : '#7C6352'};">${item.icon('w-[20px] h-[20px]')}</div>
+            <span class="text-xs leading-tight" style="color: ${active ? '#E26F10' : '#7C6352'}; font-weight: ${active ? '700' : '500'};">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function render() {
+      updateStudioBadges();
+      const viewport = document.getElementById('screen-viewport');
+      const bottomNav = document.getElementById('bottom-nav');
+      const authBar = document.getElementById('auth-gesture-bar');
+
+      if (!state.isLoggedIn || !state.currentUser) {
+        bottomNav.classList.add('hidden');
+        authBar.classList.remove('hidden');
+        updateStatusBarTheme('light');
+        viewport.innerHTML = renderAuthScreen();
+        return;
+      }
+
+      bottomNav.classList.remove('hidden');
+      authBar.classList.add('hidden');
+      renderBottomNav();
+
+      if (!state.callSession.active) {
+        updateStatusBarTheme(state.activeTab === 'home' ? 'orange' : 'light');
+      }
+
+      if (state.activeTab === 'home') viewport.innerHTML = renderHomeScreen();
+      else if (state.activeTab === 'check') viewport.innerHTML = renderCheckScreen();
+      else if (state.activeTab === 'tips') viewport.innerHTML = renderTipsScreen();
+      else if (state.activeTab === 'emergency') viewport.innerHTML = renderEmergencyScreen();
+      else if (state.activeTab === 'account') viewport.innerHTML = renderAccountScreen();
+    }
+
+    // =========================================================================
+    // PAGE 2: HOME SCREEN (Includes direct Call Demo trigger!)
+    // =========================================================================
+    function renderHomeScreen() {
+      const unreadCount = state.notifications.filter(n => n.unread).length;
+      const pro = isPremium();
+      const watchSummary = !pro
+        ? 'เฉพาะบัญชี Premium · อัปเกรดเพื่อเชื่อมนาฬิกา'
+        : state.smartwatch.connected
+          ? `Smartwatch เชื่อมอยู่ · ${state.smartwatch.bpm} BPM ปกติ`
+          : 'ยังไม่ได้เชื่อม Smartwatch · แตะเพื่อเชื่อมต่อ';
+
+      return `
+        <div class="pb-5">
+          <div class="px-5 pt-2 pb-6 rounded-b-[28px] shadow-sm" style="background: linear-gradient(175deg, #E26F10 0%, #D96813 100%);">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-sm" style="color: #E26F10;">${icons.shieldCheck('w-6 h-6')}</div>
+                <div>
+                  <div class="text-[21px] font-bold text-white tracking-tight leading-tight">เจ้าหลอกข่อย</div>
+                  <div class="text-xs text-white/85">${state.currentUser.name} · ${pro ? 'Premium' : 'Free'}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="startIncomingCallDemo('unknown')" title="สาธิตสายเข้า" class="tap-scale h-10 px-3 rounded-full flex items-center gap-1.5 text-xs font-bold text-white cursor-pointer" style="background-color: rgba(255,255,255,0.22);">
+                  ${icons.phone('w-3.5 h-3.5')}
+                  <span>ลองรับสาย</span>
+                </button>
+                <button onclick="openNotificationsSheet()" class="tap-scale relative w-10 h-10 rounded-full flex items-center justify-center text-white cursor-pointer" style="background-color: rgba(255,255,255,0.2);">
+                  ${icons.bell('w-5 h-5')}
+                  ${unreadCount > 0 ? `<span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full border-2 border-[#E26F10]" style="background-color: #FFDF5D;"></span>` : ''}
+                </button>
+              </div>
+            </div>
+
+            <div onclick="toggleProtectionStatus()" class="tap-scale rounded-2xl p-3.5 mb-4 flex items-center justify-between gap-2 cursor-pointer" style="background-color: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.24);">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm" style="color: ${state.protectionActive ? '#2E9D68' : '#7C6352'};">${icons.shieldCheck('w-6 h-6')}</div>
+                <div class="min-w-0">
+                  <div class="text-[17px] font-bold text-white leading-snug">${state.protectionActive ? 'วันนี้ปลอดภัยดี' : 'พักการเฝ้าระวังชั่วคราว'}</div>
+                  <div class="text-xs text-white/90 truncate">กันสายเสี่ยงให้แล้ว ${state.blockedCount} ครั้งเดือนนี้</div>
+                </div>
+              </div>
+              <span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-xs font-bold shadow-sm" style="color: ${state.protectionActive ? '#2E9D68' : '#7C6352'};">
+                <span class="w-2 h-2 rounded-full ${state.protectionActive ? 'live-dot' : ''}" style="background-color: ${state.protectionActive ? '#2E9D68' : '#B5A394'};"></span>
+                ${state.protectionActive ? 'เฝ้าอยู่' : 'พักไว้'}
+              </span>
+            </div>
+
+            <form onsubmit="handleHomeSearch(event)" class="flex items-center gap-2.5 bg-white rounded-full px-4 py-3 shadow-sm">
+              <span style="color: #E26F10;">${icons.search('w-5 h-5')}</span>
+              <input id="home-search-input" type="text" placeholder="ใส่เบอร์โทร หรือเลขบัญชีที่สงสัย" class="w-full bg-transparent text-sm outline-none placeholder-[#9B8573]" style="color: #2B1B10;" />
+            </form>
+          </div>
+
+          <div class="px-5 pt-4 space-y-3">
+            <div class="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-5 px-5 pb-1">
+              ${carouselTips.map((tip, idx) => `
+                <div onclick="switchTab('tips')" class="tap-scale snap-center shrink-0 w-[90%] rounded-[22px] p-4 text-white shadow-sm cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-1.5 text-xs font-semibold text-white/90">${icons.bulb('w-4 h-4')}<span>ทริคกันมิจฉาชีพ</span></div>
+                    <div class="flex items-center gap-1">
+                      ${carouselTips.map((_, d) => `<span class="h-1.5 rounded-full" style="width: ${d === idx ? '16px' : '6px'}; background-color: ${d === idx ? '#FFFFFF' : 'rgba(255,255,255,0.45)'};"></span>`).join('')}
+                    </div>
+                  </div>
+                  <div class="text-[17px] font-bold leading-snug mb-1">${tip.title}</div>
+                  <div class="text-xs text-white/90 leading-relaxed">${tip.desc}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <button onclick="openCheckTab('phone')" class="tap-scale bg-white rounded-[22px] p-4 text-left shadow-sm border border-[#F5E9DE] cursor-pointer">
+                <div class="w-11 h-11 rounded-2xl flex items-center justify-center mb-3" style="background-color: #FFF3E7; color: #E26F10;">${icons.phone('w-5 h-5')}</div>
+                <div class="text-[16px] font-bold" style="color: #2B1B10;">ตรวจเบอร์โทร</div>
+              </button>
+              <button onclick="openCheckTab('account')" class="tap-scale bg-white rounded-[22px] p-4 text-left shadow-sm border border-[#F5E9DE] cursor-pointer">
+                <div class="w-11 h-11 rounded-2xl flex items-center justify-center mb-3" style="background-color: #FFF3E7; color: #E26F10;">${icons.bank('w-5 h-5')}</div>
+                <div class="text-[16px] font-bold" style="color: #2B1B10;">ตรวจเลขบัญชี</div>
+              </button>
+            </div>
+
+            <button onclick="switchTab('emergency')" class="tap-scale w-full bg-white rounded-[22px] p-4 flex items-center justify-between shadow-sm border border-[#F5E9DE] cursor-pointer">
+              <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background-color: #FFF3E7; color: #E26F10;">${icons.heart('w-5 h-5')}</div>
+                <div class="text-left">
+                  <div class="text-[16px] font-bold" style="color: #2B1B10;">ช่วยเหลือฉุกเฉิน</div>
+                  <div class="text-xs" style="color: #8A715E;">สายด่วน 1441 · ผู้ติดต่อ ${getContacts().length} คน</div>
+                </div>
+              </div>
+              <span style="color: #B59E8C;">${icons.chevronRight('w-5 h-5')}</span>
+            </button>
+
+            <button onclick="openAccountSubScreen('smartwatch')" class="tap-scale w-full bg-white rounded-[22px] p-4 flex items-center justify-between shadow-sm border border-[#F5E9DE] cursor-pointer">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background-color: ${pro ? '#FFF3E7' : '#F3ECE5'}; color: ${pro ? '#E26F10' : '#9B8573'};">${icons.watch('w-5 h-5')}</div>
+                <div class="text-left min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[16px] font-bold leading-snug" style="color: #2B1B10;">คุณโอเคไหม?</span>
+                    ${!pro ? `<span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold" style="background-color: #FFF3E7; color: #D96813;">${icons.lock('w-3 h-3')} Pro</span>` : ''}
+                  </div>
+                  <div class="text-xs truncate mt-0.5" style="color: #8A715E;">${watchSummary}</div>
+                </div>
+              </div>
+              <span class="shrink-0" style="color: #B59E8C;">${icons.chevronRight('w-5 h-5')}</span>
+            </button>
+
+            <button onclick="openAccountSubScreen('packages')" class="tap-scale w-full rounded-[22px] p-4 flex items-center justify-between gap-3 text-left text-white shadow-sm cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-10 h-10 flex items-center justify-center shrink-0">${icons.crown('w-7 h-7')}</div>
+                <div class="min-w-0">
+                  <div class="text-[16px] font-bold leading-snug">${pro ? 'เจ้าหลอกข่อย Premium · ใช้งานอยู่' : 'เจ้าหลอกข่อย Premium'}</div>
+                  <div class="text-xs text-white/90 mt-0.5 truncate">${pro ? 'ปลดล็อก Smartwatch + ผู้ติดต่อไม่จำกัดแล้ว' : 'เฝ้าชีพจรกับ Smartwatch ตลอดสาย'}</div>
+                </div>
+              </div>
+              <span class="text-white/90 shrink-0">${icons.chevronRight('w-5 h-5')}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleHomeSearch(e) {
+      e.preventDefault();
+      const val = document.getElementById('home-search-input').value.trim();
+      if (!val) { openCheckTab('phone'); return; }
+      const digits = cleanDigits(val);
+      if (digits.startsWith('0') && digits.length <= 10) openCheckTab('phone', val);
+      else openCheckTab('account', val);
+    }
+
+    function toggleProtectionStatus() {
+      state.protectionActive = !state.protectionActive;
+      render();
+      showToast(state.protectionActive ? 'เปิดระบบเฝ้าระวังสายเสี่ยงแล้ว' : 'พักระบบเฝ้าระวังชั่วคราว');
+    }
+
+    // =========================================================================
+    // PAGES 3 & 4: CHECK PHONE & BANK ACCOUNT
+    // =========================================================================
+    function renderCheckScreen() {
+      const isPhone = state.checkMode === 'phone';
+      return `
+        <div class="px-5 pt-3 pb-6 space-y-4">
+          <h1 class="text-[26px] font-bold tracking-tight" style="color: #2B1B10;">ตรวจสอบ</h1>
+          <div class="grid grid-cols-2 p-1 rounded-full" style="background-color: #FFF3E7;">
+            <button onclick="setCheckMode('phone')" class="tap-scale py-2.5 rounded-full text-sm font-bold transition-all cursor-pointer" style="background-color: ${isPhone ? '#E26F10' : 'transparent'}; color: ${isPhone ? '#FFFFFF' : '#7C6352'};">เบอร์โทร</button>
+            <button onclick="setCheckMode('account')" class="tap-scale py-2.5 rounded-full text-sm font-bold transition-all cursor-pointer" style="background-color: ${!isPhone ? '#E26F10' : 'transparent'}; color: ${!isPhone ? '#FFFFFF' : '#7C6352'};">เลขบัญชี</button>
+          </div>
+          ${isPhone ? renderPhoneCheckBody() : renderAccountCheckBody()}
+        </div>
+      `;
+    }
+
+    function setCheckMode(mode) { state.checkMode = mode; render(); }
+
+    function renderPhoneCheckBody() {
+      const digits = cleanDigits(state.phoneQuery);
+      const record = phoneDB[digits] || (digits.length >= 9 ? { status: 'unknown', display: state.phoneQuery } : null);
+      return `
+        <form onsubmit="submitPhoneCheck(event)" class="flex items-center gap-2.5">
+          <input id="phone-check-input" type="text" value="${state.phoneQuery}" placeholder="เช่น 081-234-5678" class="flex-1 min-w-0 bg-white rounded-2xl px-4 py-3.5 text-[17px] font-bold outline-none shadow-sm" style="border: 2px solid #E26F10; color: #2B1B10;" />
+          <button type="submit" class="tap-scale px-5 py-3.5 rounded-2xl text-[15px] font-bold text-white shadow-sm shrink-0 cursor-pointer" style="background-color: #E26F10;">ตรวจ</button>
+        </form>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs" style="color: #8A715E;">ลองเช็ก:</span>
+          <button onclick="quickFillPhone('081-234-5678')" class="tap-scale text-xs px-2.5 py-1 rounded-full font-medium cursor-pointer" style="background-color: #FFEAEF; color: #D32F4A;">081-234-5678 (เสี่ยง)</button>
+          <button onclick="quickFillPhone('089-111-2222')" class="tap-scale text-xs px-2.5 py-1 rounded-full font-medium cursor-pointer" style="background-color: #E6F6EE; color: #2E9D68;">089-111-2222 (ปกติ)</button>
+          <button onclick="quickFillPhone('062-555-0199')" class="tap-scale text-xs px-2.5 py-1 rounded-full font-medium cursor-pointer" style="background-color: #FFF3E7; color: #D96813;">062-555-0199 (ใหม่)</button>
+        </div>
+        ${record ? renderPhoneResultCard(record) : ''}
+      `;
+    }
+
+    function renderPhoneResultCard(record) {
+      if (record.status === 'danger') {
+        return `
+          <div class="rounded-[22px] p-4 space-y-3.5 shadow-sm" style="background-color: #FFF1F3; border: 1.5px solid #D32F4A;">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0" style="background-color: #D32F4A;">${icons.alertTriangle('w-6 h-6')}</div>
+              <div>
+                <div class="text-[18px] font-bold leading-snug" style="color: #D32F4A;">เสี่ยงสูง · เบอร์มิจฉาชีพ</div>
+                <div class="text-xs font-medium" style="color: #6B4D42;">อย่าเพิ่งเชื่อ ตรวจสอบก่อนเด้อ!</div>
+              </div>
+            </div>
+            <div class="border-t pt-3 space-y-2.5 text-sm" style="border-color: rgba(211, 47, 74, 0.16);">
+              <div class="flex items-center justify-between"><span style="color: #7C6352;">มีคนแจ้ง</span><span class="font-bold">${record.reports} ครั้ง</span></div>
+              <div class="flex items-center justify-between"><span style="color: #7C6352;">พบครั้งแรก</span><span class="font-bold">${record.firstSeen}</span></div>
+              <div class="flex items-center justify-between gap-3"><span class="shrink-0" style="color: #7C6352;">รูปแบบที่พบ</span><span class="font-bold text-right">${record.pattern}</span></div>
+            </div>
+          </div>
+          <div class="rounded-[20px] p-4 flex items-center gap-3" style="background-color: #FFF3E7;">
+            <span class="shrink-0" style="color: #E26F10;">${icons.heart('w-5 h-5')}</span>
+            <p class="text-sm font-semibold leading-snug" style="color: #C25A0A;">ใจเย็น ๆ อย่าเพิ่งรีบโอนเงิน หยุดคิดก่อนเชื่อ</p>
+          </div>
+          <div class="pt-3 space-y-2">
+            <button onclick="openDialSheet('1441', 'สายด่วนศูนย์ AOC 1441', 'hotline')" class="tap-scale w-full py-3.5 rounded-full text-[16px] font-bold text-white flex items-center justify-center gap-2 shadow-sm cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">
+              ${icons.phone('w-5 h-5')} โทรสายด่วน 1441
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="startIncomingCallDemo('danger', '${record.display}')" class="tap-scale py-2.5 rounded-full text-xs font-bold cursor-pointer" style="background-color: #FFF3E7; color: #D96813;">จำลองเบอร์นี้โทรเข้า</button>
+              <button onclick="openReportSheet('phone', '${record.display}')" class="tap-scale py-2.5 rounded-full text-xs font-bold cursor-pointer" style="background-color: #FFF1F3; color: #D32F4A;">รายงานเบอร์นี้</button>
+            </div>
+          </div>
+        `;
+      }
+      if (record.status === 'safe') {
+        return `
+          <div class="rounded-[22px] p-5 text-white shadow-sm" style="background: linear-gradient(145deg, #2E9D68 0%, #238254 100%);">
+            <div class="flex items-start gap-3.5">
+              <div class="w-12 h-12 rounded-full bg-white flex items-center justify-center shrink-0" style="color: #2E9D68;">${icons.shieldCheck('w-6 h-6')}</div>
+              <div>
+                <div class="text-[19px] font-bold">ไม่พบประวัติเสี่ยง</div>
+                <div class="text-xs text-white/90 mt-0.5 leading-relaxed">${record.label || 'ยังไม่พบรายงานการหลอกลวงในระบบ'}</div>
+                <span class="inline-block mt-3 px-3 py-1 rounded-full text-xs font-semibold" style="background-color: rgba(255,255,255,0.22);">ผ่านการตรวจสอบ</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="rounded-[22px] p-4 bg-white shadow-sm space-y-3" style="border: 1.5px solid #FFAA52;">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0" style="background-color: #E26F10;">${icons.shieldCheck('w-6 h-6')}</div>
+            <div>
+              <div class="text-[17px] font-bold" style="color: #D96813;">เบอร์ใหม่เอี่ยม ยังไม่มีประวัติ</div>
+              <div class="text-xs" style="color: #7C6352;">ระวังตัวไว้ก่อนเด้อ</div>
+            </div>
+          </div>
+          <p class="text-xs leading-relaxed" style="color: #5C4334;">อย่าบอกเลขบัตร รหัส OTP หรือโอนเงินให้ใครทางโทรศัพท์ ไม่ว่าจะอ้างว่าเป็นใคร</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="startIncomingCallDemo('unknown', '${record.display}')" class="tap-scale py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer" style="background-color: #E26F10;">จำลองเบอร์นี้โทรเข้า</button>
+            <button onclick="openReportSheet('phone', '${record.display}')" class="tap-scale py-2.5 rounded-xl text-xs font-bold cursor-pointer" style="background-color: #FFF3E7; color: #D96813;">รายงานเบอร์นี้</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAccountCheckBody() {
+      const digits = cleanDigits(state.accountQuery);
+      const record = accountDB[digits] || (digits.length >= 6 ? { status: 'safe', display: state.accountQuery, bank: state.accountBank } : null);
+      return `
+        <div class="relative bg-white rounded-2xl border border-[#EDE0D4] px-4 py-3.5 flex items-center gap-3 shadow-sm">
+          <span style="color: #E26F10;">${icons.bank('w-5 h-5')}</span>
+          <select onchange="changeBank(this.value)" class="w-full bg-transparent text-[15px] font-bold outline-none appearance-none pr-6 cursor-pointer" style="color: #2B1B10;">
+            ${thaiBanks.map(b => `<option value="${b}" ${b === state.accountBank ? 'selected' : ''}>${b}</option>`).join('')}
+          </select>
+          <span class="pointer-events-none absolute right-4" style="color: #8A715E;">${icons.chevronDown('w-4 h-4')}</span>
+        </div>
+        <form onsubmit="submitAccountCheck(event)" class="flex items-center gap-2.5">
+          <input id="account-check-input" type="text" value="${state.accountQuery}" placeholder="กรอกเลขบัญชีธนาคาร" class="flex-1 min-w-0 bg-white rounded-2xl px-4 py-3.5 text-[17px] font-bold outline-none shadow-sm" style="border: 2px solid #E26F10; color: #2B1B10;" />
+          <button type="submit" class="tap-scale px-5 py-3.5 rounded-2xl text-[15px] font-bold text-white shadow-sm shrink-0 cursor-pointer" style="background-color: #E26F10;">ตรวจ</button>
+        </form>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs" style="color: #8A715E;">ลองเช็ก:</span>
+          <button onclick="quickFillAccount('123-4-56789-0', 'ธนาคารกสิกรไทย')" class="tap-scale text-xs px-2.5 py-1 rounded-full font-medium cursor-pointer" style="background-color: #E6F6EE; color: #2E9D68;">123-4-56789-0 (ปกติ)</button>
+          <button onclick="quickFillAccount('987-6-54321-0', 'ธนาคารไทยพาณิชย์')" class="tap-scale text-xs px-2.5 py-1 rounded-full font-medium cursor-pointer" style="background-color: #FFEAEF; color: #D32F4A;">987-6-54321-0 (บัญชีม้า)</button>
+        </div>
+        ${record ? renderAccountResultCard(record) : ''}
+      `;
+    }
+
+    function renderAccountResultCard(record) {
+      if (record.status === 'danger') {
+        return `
+          <div class="rounded-[22px] p-4 space-y-3.5 shadow-sm" style="background-color: #FFF1F3; border: 1.5px solid #D32F4A;">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0" style="background-color: #D32F4A;">${icons.alertTriangle('w-6 h-6')}</div>
+              <div>
+                <div class="text-[18px] font-bold" style="color: #D32F4A;">เสี่ยงสูง · บัญชีต้องสงสัย</div>
+                <div class="text-xs font-medium" style="color: #6B4D42;">ห้ามโอนเงินเข้าบัญชีนี้เด็ดขาด!</div>
+              </div>
+            </div>
+            <div class="border-t pt-3 space-y-2 text-sm" style="border-color: rgba(211, 47, 74, 0.16);">
+              <div class="flex justify-between"><span style="color: #7C6352;">ธนาคาร</span><span class="font-bold">${state.accountBank}</span></div>
+              <div class="flex justify-between"><span style="color: #7C6352;">มีคนแจ้ง</span><span class="font-bold">${record.reports} ครั้ง</span></div>
+              <div class="flex justify-between gap-2"><span style="color: #7C6352;">รูปแบบที่พบ</span><span class="font-bold text-right">${record.pattern}</span></div>
+            </div>
+          </div>
+          <button onclick="openDialSheet('1441', 'สายด่วนศูนย์ AOC 1441', 'hotline')" class="tap-scale w-full py-3.5 rounded-full text-[16px] font-bold text-white flex items-center justify-center gap-2 shadow-sm cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">
+            ${icons.phone('w-5 h-5')} โทรสายด่วน 1441
+          </button>
+        `;
+      }
+      return `
+        <div class="rounded-[22px] p-5 text-white shadow-sm" style="background: linear-gradient(145deg, #2E9D68 0%, #238254 100%);">
+          <div class="flex items-start gap-3.5">
+            <div class="w-12 h-12 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm" style="color: #2E9D68;">${icons.shieldCheck('w-6 h-6')}</div>
+            <div>
+              <div class="text-[20px] font-bold leading-snug">ไม่พบประวัติเสี่ยง</div>
+              <div class="text-xs text-white/95 mt-1 leading-relaxed">ชื่อบัญชีตรงกับที่คุณจะโอนไหม ทำรายการก่อนทุกครั้ง</div>
+              <span class="inline-block mt-3 px-3.5 py-1 rounded-full text-xs font-semibold" style="background-color: rgba(255,255,255,0.22);">ผ่านการตรวจสอบ</span>
+            </div>
+          </div>
+        </div>
+        <div class="rounded-[20px] p-4 flex items-start gap-3" style="background-color: #FFF3E7;">
+          <span class="shrink-0 mt-0.5" style="color: #E26F10;">${icons.bulb('w-5 h-5')}</span>
+          <p class="text-xs leading-relaxed" style="color: #6B4D42;">ผลตรวจเป็นข้อมูลประกอบการตัดสินใจ ยังไม่รับประกัน 100% ถ้าสงสัยให้โทร 1441</p>
+        </div>
+      `;
+    }
+
+    function submitPhoneCheck(e) { e.preventDefault(); state.phoneQuery = document.getElementById('phone-check-input').value.trim(); render(); }
+    function quickFillPhone(num) { state.phoneQuery = num; render(); }
+    function changeBank(bank) { state.accountBank = bank; render(); }
+    function submitAccountCheck(e) { e.preventDefault(); state.accountQuery = document.getElementById('account-check-input').value.trim(); render(); }
+    function quickFillAccount(num, bank) { state.accountQuery = num; state.accountBank = bank; render(); }
+
+    // =========================================================================
+    // PAGE 7: SCAM TIPS
+    // =========================================================================
+    function renderTipsScreen() {
+      return `
+        <div class="px-5 pt-3 pb-6 space-y-4">
+          <h1 class="text-[26px] font-bold tracking-tight" style="color: #2B1B10;">ทริคกันมิจฉาชีพ</h1>
+          <div class="rounded-[24px] p-5 text-white shadow-sm" style="background: linear-gradient(145deg, #E26F10 0%, #D96813 100%);">
+            <div class="text-[19px] font-bold leading-snug">หยุดคิดก่อนเชื่อ ปลอดภัยก่อนโอน</div>
+            <p class="text-xs text-white/95 mt-1.5 leading-relaxed">ถ้าใครเร่งให้โอนเงิน ให้วางสายก่อน แล้วโทรกลับเบอร์ทางการเอง</p>
+          </div>
+          <div class="space-y-3">
+            ${scamTipsList.map(tip => {
+              const expanded = state.tipExpandedId === tip.id;
+              const iconFn = icons[tip.icon] || icons.shield;
+              return `
+                <div onclick="toggleTipExpand('${tip.id}')" class="tap-scale bg-white rounded-[22px] p-4 shadow-sm border border-[#F5E9DE] cursor-pointer">
+                  <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background-color: #FFF3E7; color: #E26F10;">${iconFn('w-5 h-5')}</div>
+                    <div class="flex-1 min-w-0">
+                      <div class="text-[15px] font-bold leading-snug">${tip.title}</div>
+                      <div class="text-xs mt-0.5" style="color: #7C6352;">${tip.short}</div>
+                    </div>
+                    <span class="transition-transform ${expanded ? 'rotate-180' : ''}" style="color: #B59E8C;">${icons.chevronDown('w-4 h-4')}</span>
+                  </div>
+                  ${expanded ? `
+                    <div class="mt-3.5 pt-3 border-t space-y-2" style="border-color: #F5ECE4;">
+                      ${tip.details.map(d => `<div class="flex items-start gap-2 text-xs leading-relaxed" style="color: #4D3628;"><span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style="background-color: #E26F10;"></span><span>${d}</span></div>`).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleTipExpand(id) { state.tipExpandedId = state.tipExpandedId === id ? null : id; render(); }
+
+    // =========================================================================
+    // PAGE 9: EMERGENCY HELP (WITH OUTGOING CALL DEMO + PREMIUM UNLIMITED CONTACTS)
+    // =========================================================================
+    function renderEmergencyScreen() {
+      const pro = isPremium();
+      const contacts = getContacts();
+      const steps = [
+        { num: 1, text: 'โทรแจ้งธนาคาร เพื่อขออายัดบัญชี' },
+        { num: 2, text: 'เก็บหลักฐาน สลิป แชต และเบอร์ที่โทรมา' },
+        { num: 3, text: 'แจ้งความ แล้วรายงานเบอร์ในแอป' }
+      ];
+
+      return `
+        <div class="px-5 pt-3 pb-6 space-y-4">
+          <div>
+            <h1 class="text-[26px] font-bold tracking-tight" style="color: #2B1B10;">ช่วยเหลือฉุกเฉิน</h1>
+            <p class="text-sm mt-1 leading-relaxed" style="color: #7C6352;">ถูกหลอกแล้ว? ใจเย็น ๆ เจ้าหลอกข่อยอยู่ข้างคุณ<br/>ทำตามนี้ทีละขั้น</p>
+          </div>
+
+          <button onclick="openDialSheet('1441', 'สายด่วนศูนย์ AOC 1441', 'hotline')" class="tap-scale w-full rounded-[24px] p-4 flex items-center gap-4 text-left text-white shadow-sm cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">
+            <div class="w-14 h-14 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm" style="color: #E26F10;">${icons.phone('w-7 h-7')}</div>
+            <div>
+              <div class="text-[22px] font-bold leading-tight">โทรสายด่วน 1441</div>
+              <div class="text-xs text-white/95 mt-0.5">ปรึกษาเมื่อถูกหลอกทางโทรศัพท์</div>
+            </div>
+          </button>
+
+          <div class="bg-white rounded-[24px] p-5 shadow-sm border border-[#F5E9DE] space-y-3.5">
+            <div class="text-[16px] font-bold" style="color: #2B1B10;">ทำทันทีเมื่อโอนเงินไปแล้ว</div>
+            <div class="space-y-3">
+              ${steps.map(st => {
+                const done = state.emergencyStepsDone[st.num];
+                return `
+                  <div onclick="toggleEmergencyStep(${st.num})" class="tap-scale flex items-center gap-3 cursor-pointer">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 transition-colors" style="background-color: ${done ? '#2E9D68' : '#E26F10'};">${done ? icons.check('w-4 h-4') : st.num}</div>
+                    <div class="text-sm font-medium ${done ? 'line-through opacity-60' : ''}" style="color: #2B1B10;">${st.text}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between px-0.5">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold" style="color: #2B1B10;">ผู้ติดต่อฉุกเฉิน</span>
+                <span class="text-xs px-2 py-0.5 rounded-full font-bold" style="background-color: ${pro ? '#E26F10' : '#FFF3E7'}; color: ${pro ? '#FFFFFF' : '#D96813'};">
+                  ${pro ? `${contacts.length} คน · ไม่จำกัด` : `${Math.min(contacts.length, FREE_CONTACT_LIMIT)}/${FREE_CONTACT_LIMIT} คน (Free)`}
+                </span>
+              </div>
+              <button onclick="handleAddEmergencyContactClick()" class="tap-scale inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer" style="background-color: ${pro ? '#E26F10' : '#FFF3E7'}; color: ${pro ? '#FFFFFF' : '#D96813'};">
+                ${pro || contacts.length < FREE_CONTACT_LIMIT ? icons.plus('w-3.5 h-3.5') : icons.lock('w-3.5 h-3.5')}
+                เพิ่มเบอร์
+              </button>
+            </div>
+
+            ${contacts.map((c, idx) => {
+              const lockedExtra = !pro && idx >= FREE_CONTACT_LIMIT;
+              return `
+                <div class="rounded-[20px] p-3.5 flex items-center justify-between gap-2.5 ${lockedExtra ? 'opacity-65' : ''}" style="background-color: ${lockedExtra ? '#F3ECE6' : '#FFF3E7'};">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-full bg-white flex items-center justify-center shrink-0" style="color: ${lockedExtra ? '#9B8573' : '#E26F10'};">${lockedExtra ? icons.lock('w-4 h-4') : icons.user('w-5 h-5')}</div>
+                    <div class="min-w-0">
+                      <div class="text-xs" style="color: #8A715E;">${lockedExtra ? 'ล็อก (เฉพาะ Premium)' : 'ผู้ติดต่อฉุกเฉิน'}</div>
+                      <div class="text-[15px] font-bold truncate" style="color: #2B1B10;">${c.name} · ${c.phone}</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${lockedExtra ? `
+                      <button onclick="openPremiumLockSheet('ผู้ติดต่อฉุกเฉินไม่จำกัด', 'บัญชี Free ใช้ผู้ติดต่อฉุกเฉินได้ 1 คน อัปเกรดเป็น Premium เพื่อปลดล็อกเบอร์นี้และเพิ่มได้ไม่จำกัด')" class="tap-scale px-3 py-1.5 rounded-full text-xs font-bold text-white cursor-pointer" style="background-color: #E26F10;">ปลดล็อก</button>
+                    ` : `
+                      <button onclick="openDialSheet('${c.phone}', '${c.name} (ผู้ติดต่อฉุกเฉิน)', 'contact')" class="tap-scale px-4 py-2 rounded-full text-xs font-bold text-white cursor-pointer" style="background-color: #E26F10;">โทร</button>
+                    `}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+
+            <button onclick="handleAddEmergencyContactClick()" class="tap-scale w-full rounded-[20px] p-3.5 border-2 border-dashed flex items-center justify-center gap-2 text-xs font-bold cursor-pointer" style="border-color: ${pro ? '#E26F10' : '#DFCFC0'}; color: ${pro ? '#D96813' : '#8A715E'}; background-color: ${pro ? '#FFF8F2' : 'transparent'};">
+              ${pro || contacts.length < FREE_CONTACT_LIMIT
+                ? `${icons.plus('w-4 h-4')} เพิ่มเบอร์ผู้ติดต่อฉุกเฉิน (${pro ? 'เพิ่มได้ไม่จำกัด' : 'ฟรี 1 เบอร์'})`
+                : `${icons.lock('w-4 h-4')} เพิ่มผู้ติดต่อฉุกเฉินมากกว่า 1 คน · อัปเกรด Premium`}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleEmergencyStep(num) { state.emergencyStepsDone[num] = !state.emergencyStepsDone[num]; render(); }
+
+    function handleAddEmergencyContactClick() {
+      if (!canAddEmergencyContact()) {
+        openPremiumLockSheet('ผู้ติดต่อฉุกเฉินไม่จำกัด', 'บัญชี Free สามารถบันทึกผู้ติดต่อฉุกเฉินได้สูงสุด 1 คน อัปเกรดเป็น Premium (฿59/เดือน) เพื่อเพิ่มได้ไม่จำกัด');
+        return;
+      }
+      openAddContactSheet();
+    }
+
+    function openAddContactSheet() {
+      openSheet(`
+        <form onsubmit="submitAddContactSheet(event)" class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-lg font-bold">เพิ่มผู้ติดต่อฉุกเฉิน</div>
+              <div class="text-xs" style="color: #8A715E;">${isPremium() ? 'สิทธิ์ Premium: เพิ่มได้ไม่จำกัด' : 'สิทธิ์ Free: เพิ่มได้สูงสุด 1 คน'}</div>
+            </div>
+            <button type="button" onclick="closeSheet()" class="text-xs font-bold cursor-pointer" style="color: #8A715E;">ปิด</button>
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold" style="color: #5C4334;">ชื่อ / ความสัมพันธ์</label>
+            <input id="sheet-contact-name" type="text" required placeholder="เช่น พ่อ, พี่สาว, แฟน" class="w-full rounded-2xl px-3.5 py-2.5 text-sm border border-[#E7D8CA] outline-none focus:border-[#E26F10]" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold" style="color: #5C4334;">เบอร์โทรศัพท์</label>
+            <input id="sheet-contact-phone" type="tel" required placeholder="เช่น 089-123-4567" class="w-full rounded-2xl px-3.5 py-2.5 text-sm border border-[#E7D8CA] outline-none focus:border-[#E26F10]" />
+          </div>
+          <button type="submit" class="tap-scale w-full py-3.5 rounded-full text-sm font-bold text-white shadow-sm cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">บันทึกผู้ติดต่อฉุกเฉิน</button>
+        </form>
+      `);
+    }
+
+    function submitAddContactSheet(e) {
+      e.preventDefault();
+      if (!canAddEmergencyContact()) { closeSheet(); openPremiumLockSheet('ผู้ติดต่อฉุกเฉินไม่จำกัด', 'บัญชี Free เพิ่มผู้ติดต่อฉุกเฉินได้สูงสุด 1 คน'); return; }
+      const name = document.getElementById('sheet-contact-name').value.trim();
+      const phone = document.getElementById('sheet-contact-phone').value.trim();
+      if (!name || !phone) return;
+      state.currentUser.contacts.push({ id: Date.now(), name, phone });
+      closeSheet();
+      render();
+      showToast(`เพิ่ม "${name}" เป็นผู้ติดต่อฉุกเฉินแล้ว`);
+    }
+
+    // =========================================================================
+    // PAGE 12: ACCOUNT + PAGE 8 SMARTWATCH + PAGE 10 PACKAGES
+    // =========================================================================
+    function renderAccountScreen() {
+      if (state.accountSubScreen === 'smartwatch') return renderSmartwatchScreen();
+      if (state.accountSubScreen === 'packages') return renderPackagesScreen();
+      if (state.accountSubScreen) return renderOtherAccountSubScreen(state.accountSubScreen);
+
+      const pro = isPremium();
+      const contacts = getContacts();
+      const watchBadge = !pro ? '🔒 Premium' : state.smartwatch.connected ? state.smartwatch.model : 'ยังไม่เชื่อม';
+
+      const menuItems = [
+        { id: 'smartwatch', icon: icons.watch, title: 'เชื่อม Smartwatch', value: watchBadge, locked: !pro },
+        { id: 'contacts', icon: icons.users, title: 'ผู้ติดต่อฉุกเฉิน', value: pro ? `${contacts.length} คน` : `${Math.min(contacts.length, 1)}/1 คน` },
+        { id: 'notifications', icon: icons.bell, title: 'การแจ้งเตือน', value: state.settings.pushRiskAlert ? 'เปิด' : 'ปิด' },
+        { id: 'privacy', icon: icons.shieldCheck, title: 'ความเป็นส่วนตัว', value: '' },
+        { id: 'help', icon: icons.phone, title: 'ศูนย์ช่วยเหลือ', value: '' }
+      ];
+
+      return `
+        <div class="px-5 pt-3 pb-6 space-y-4">
+          <h1 class="text-[26px] font-bold tracking-tight" style="color: #2B1B10;">บัญชี</h1>
+          <div class="bg-white rounded-[24px] p-4 flex items-center gap-4 shadow-sm border border-[#F5E9DE]">
+            <div class="w-14 h-14 rounded-full flex items-center justify-center shrink-0" style="background-color: #FFD9B8; color: #E26F10;">${icons.user('w-7 h-7')}</div>
+            <div class="min-w-0">
+              <div class="text-[18px] font-bold truncate" style="color: #2B1B10;">${state.currentUser.name}</div>
+              <div class="text-xs truncate" style="color: #8A715E;">${state.currentUser.email}</div>
+              <span class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold" style="background-color: ${pro ? '#E26F10' : '#FFF3E7'}; color: ${pro ? '#FFFFFF' : '#D96813'};">
+                ${pro ? 'แพ็กเกจ Premium' : 'แพ็กเกจ Free'}
+              </span>
+            </div>
+          </div>
+
+          <button onclick="openAccountSubScreen('packages')" class="tap-scale w-full rounded-[24px] p-4 flex items-center justify-between gap-3 text-left text-white shadow-sm cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style="background-color: rgba(255,255,255,0.2);">${icons.crown('w-6 h-6')}</div>
+              <div class="min-w-0">
+                <div class="text-[16px] font-bold leading-snug">${pro ? 'จัดการแพ็กเกจ Premium' : 'อัปเกรดเป็น Premium'}</div>
+                <div class="text-xs text-white/90 truncate mt-0.5">${pro ? 'ใช้งานอยู่ · ฿59 ต่อเดือน (ปลดล็อกครบ)' : 'เชื่อม Smartwatch เฝ้าชีพจร ฿59 ต่อเดือน'}</div>
+              </div>
+            </div>
+            <span class="text-white/90 shrink-0">${icons.chevronRight('w-5 h-5')}</span>
+          </button>
+
+          <div class="bg-white rounded-[24px] shadow-sm border border-[#F5E9DE] divide-y overflow-hidden" style="border-color: #F5E9DE;">
+            ${menuItems.map(item => `
+              <button onclick="openAccountSubScreen('${item.id}')" class="tap-scale w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FFFBF7] cursor-pointer" style="border-color: #F5ECE4;">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: ${item.locked ? '#F3ECE6' : '#FFF3E7'}; color: ${item.locked ? '#9B8573' : '#E26F10'};">${item.icon('w-5 h-5')}</div>
+                  <span class="text-[15px] font-semibold truncate" style="color: #2B1B10;">${item.title}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${item.value ? `<span class="text-xs font-semibold" style="color: ${item.locked ? '#D96813' : '#8A715E'};">${item.value}</span>` : ''}
+                  <span style="color: #B59E8C;">${icons.chevronRight('w-4 h-4')}</span>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+
+          <button onclick="openLogoutConfirmSheet()" class="tap-scale w-full bg-white rounded-[20px] py-3.5 text-center text-[15px] font-bold shadow-sm border border-[#F5E9DE] cursor-pointer" style="color: #D32F4A;">ออกจากระบบ</button>
+        </div>
+      `;
+    }
+
+    function renderSmartwatchScreen() {
+      const pro = isPremium();
+      const sw = state.smartwatch;
+      return `
+        <div class="px-5 pt-3 pb-6 space-y-5">
+          <div class="flex items-center gap-2.5">
+            <button onclick="backToAccountMain()" class="tap-scale w-9 h-9 rounded-full flex items-center justify-center cursor-pointer hover:bg-[#FFF3E7]" style="color: #2B1B10;">${icons.chevronLeft('w-6 h-6')}</button>
+            <h1 class="text-[24px] font-bold tracking-tight" style="color: #2B1B10;">เชื่อม Smartwatch</h1>
+          </div>
+
+          ${!pro ? `
+            <div class="rounded-[24px] p-4 flex items-start gap-3 shadow-sm" style="background-color: #FFF3E7; border: 1.5px solid #FFAA52;">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0" style="background-color: #E26F10;">${icons.lock('w-5 h-5')}</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-bold" style="color: #D96813;">ฟีเจอร์นี้สำหรับบัญชี Premium</div>
+                <p class="text-xs mt-0.5 leading-relaxed" style="color: #6B4D42;">บัญชี Free ไม่สามารถเชื่อม Smartwatch และเฝ้าชีพจรแบบเรียลไทม์ได้ กรุณาอัปเกรดเป็น Premium ฿59/เดือน</p>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="rounded-[26px] p-5 text-white shadow-sm flex items-center gap-5 ${!pro ? 'opacity-65' : ''}" style="background: linear-gradient(145deg, ${pro ? '#E26F10' : '#9B826E'} 0%, ${pro ? '#D96813' : '#7D6553'} 100%);">
+            <div class="flex flex-col items-center shrink-0">
+              <div class="w-11 h-4 rounded-t-xl" style="background-color: #FFF3E7;"></div>
+              <div class="w-[82px] h-[86px] rounded-[22px] flex flex-col items-center justify-center shadow-md" style="background-color: #2A1A11; border: 2px solid rgba(255,255,255,0.08);">
+                ${pro ? `<div class="${sw.connected ? 'heart-beat' : 'opacity-40'} mb-1" style="color: #E26F10;">${icons.heartSolid('w-5 h-5')}</div><div class="text-[28px] font-bold leading-none tabular-nums text-white">${sw.connected ? sw.bpm : '--'}</div>` : `<div style="color: #FFAA52;">${icons.lock('w-7 h-7')}</div>`}
+              </div>
+              <div class="w-11 h-4 rounded-b-xl" style="background-color: #FFF3E7;"></div>
+            </div>
+            <div class="min-w-0 space-y-1.5">
+              <span class="inline-block px-3.5 py-1 rounded-full bg-white text-xs font-bold shadow-sm" style="color: ${!pro ? '#7C6352' : sw.connected ? '#E26F10' : '#7C6352'};">
+                ${!pro ? 'ล็อก (เฉพาะ Premium)' : sw.connected ? 'เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ'}
+              </span>
+              <div class="text-[22px] font-bold leading-tight pt-0.5">${!pro ? 'Smartwatch' : sw.connected ? sw.model : 'ไม่พบนาฬิกา'}</div>
+              <div class="text-xs text-white/95 leading-relaxed">${!pro ? 'อัปเกรดเพื่อเชื่อมต่อ Watch S9<br/>และอ่านชีพจรทุก 5 วิ' : sw.connected ? `แบตเตอรี่ ${sw.battery}% · อ่าน<br/>ชีพจรทุก ${sw.intervalSec} วิ` : 'เปิด Bluetooth ที่นาฬิกา<br/>แล้วแตะเชื่อมต่อด้านล่าง'}</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-[26px] px-5 py-2 shadow-sm border border-[#F5E9DE] divide-y ${!pro ? 'opacity-60' : ''}" style="border-color: #F5E9DE;">
+            <div class="py-4 flex items-center justify-between gap-3">
+              <div><div class="text-[16px] font-bold">สั่นเตือนที่นาฬิกา</div><div class="text-xs mt-0.5" style="color: #8A715E;">รู้ทันทีแม้มือถืออยู่ในกระเป๋า</div></div>
+              ${toggleSwitchHTML(pro && sw.vibrateOnWatch, "toggleWatchSetting('vibrateOnWatch')")}
+            </div>
+            <div class="py-4 flex items-center justify-between gap-3" style="border-color: #F5ECE4;">
+              <div><div class="text-[16px] font-bold">เฝ้าดูเฉพาะสายไม่รู้จัก</div><div class="text-xs mt-0.5" style="color: #8A715E;">ปิดไว้จะเฝ้าทุกสายที่คุย</div></div>
+              ${toggleSwitchHTML(pro && sw.unknownCallsOnly, "toggleWatchSetting('unknownCallsOnly')")}
+            </div>
+            <div class="py-4 flex items-center justify-between gap-3" style="border-color: #F5ECE4;">
+              <div><div class="text-[16px] font-bold">เสียงเตือนบนมือถือ</div><div class="text-xs mt-0.5" style="color: #8A715E;">ปิดไว้เมื่ออยู่ใกล้คนอื่น</div></div>
+              ${toggleSwitchHTML(pro && sw.phoneSoundAlert, "toggleWatchSetting('phoneSoundAlert')")}
+            </div>
+          </div>
+
+          ${!pro ? `
+            <button onclick="openAccountSubScreen('packages')" class="tap-scale w-full py-3.5 rounded-full text-sm font-bold text-white shadow-sm cursor-pointer flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">
+              ${icons.crown('w-5 h-5')} อัปเกรดเป็น Premium (฿59/เดือน)
+            </button>
+          ` : `
+            <div class="space-y-2.5 pt-1">
+              <button onclick="startIncomingCallDemo('unknown')" class="tap-scale w-full py-3 rounded-full text-sm font-bold text-white shadow-sm cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">สาธิตสายเข้า + เฝ้าชีพจร Watch S9</button>
+              <button onclick="toggleWatchConnection()" class="tap-scale w-full py-2.5 rounded-full text-xs font-bold cursor-pointer" style="background-color: #FFF3E7; color: ${sw.connected ? '#7C6352' : '#D96813'};">
+                ${sw.connected ? 'ยกเลิกการเชื่อมต่อ Watch S9' : 'เชื่อมต่อ Watch S9'}
+              </button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function toggleWatchSetting(key) {
+      if (!isPremium()) { openPremiumLockSheet('ตั้งค่า Smartwatch', 'บัญชี Free ไม่สามารถตั้งค่าหรือเชื่อม Smartwatch ได้ กรุณาอัปเกรดเป็น Premium'); return; }
+      state.smartwatch[key] = !state.smartwatch[key];
+      render();
+      showToast('บันทึกการตั้งค่านาฬิกาแล้ว');
+    }
+
+    function toggleWatchConnection() {
+      if (!isPremium()) { openPremiumLockSheet('เชื่อม Smartwatch', 'ฟีเจอร์เชื่อม Smartwatch เฉพาะสมาชิก Premium เท่านั้น'); return; }
+      state.smartwatch.connected = !state.smartwatch.connected;
+      render();
+      showToast(state.smartwatch.connected ? 'เชื่อมต่อ Watch S9 แล้ว (78 BPM)' : 'ยกเลิกการเชื่อมต่อ Smartwatch แล้ว');
+    }
+
+    function renderPackagesScreen() {
+      const pro = isPremium();
+      return `
+        <div class="px-5 pt-3 pb-6 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <button onclick="backToAccountMain()" class="tap-scale w-9 h-9 rounded-full flex items-center justify-center cursor-pointer hover:bg-[#FFF3E7]" style="color: #2B1B10;">${icons.chevronLeft('w-6 h-6')}</button>
+            <h1 class="text-[24px] font-bold tracking-tight" style="color: #2B1B10;">เลือกแพ็กเกจ</h1>
+          </div>
+          <div class="bg-white rounded-[24px] p-5 shadow-sm space-y-2.5" style="border: 1.5px solid ${!pro ? '#E26F10' : '#EDE0D4'};">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[22px] font-bold">Free</div>
+              ${!pro ? `<span class="px-3 py-1 rounded-full text-xs font-bold" style="background-color: #FFF3E7; color: #D96813;">แพ็กเกจปัจจุบัน</span>` : ''}
+            </div>
+            <div class="text-sm font-medium" style="color: #7C6352;">ฟรีตลอด</div>
+            <div class="space-y-2 pt-1 text-sm">
+              <div class="flex items-center gap-2.5"><span>${icons.check('w-4 h-4')}</span><span>ตรวจเบอร์โทรและเลขบัญชี</span></div>
+              <div class="flex items-center gap-2.5"><span>${icons.check('w-4 h-4')}</span><span>เตือนสายแปลกที่โทรเข้า</span></div>
+              <div class="flex items-center gap-2.5"><span>${icons.check('w-4 h-4')}</span><span>ถามว่าคุณโอเคไหม จากการตรวจลมหายใจ</span></div>
+              <div class="flex items-center gap-2.5 text-xs" style="color: #8A715E;"><span>•</span><span>ผู้ติดต่อฉุกเฉินจำกัด 1 คน (ไม่รองรับ Smartwatch)</span></div>
+            </div>
+          </div>
+
+          <div class="rounded-[26px] p-5 text-white shadow-md space-y-3" style="background: linear-gradient(155deg, #E26F10 0%, #D96813 100%);">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">${icons.crown('w-6 h-6')}<span class="text-[22px] font-bold">Premium</span></div>
+              <span class="px-3.5 py-1 rounded-full bg-white text-xs font-bold" style="color: #E26F10;">${pro ? 'แพ็กเกจปัจจุบัน' : 'แนะนำ'}</span>
+            </div>
+            <div class="flex items-baseline gap-2 pt-1">
+              <span class="text-[40px] font-bold leading-none tracking-tight">฿59</span>
+              <span class="text-sm text-white/95">ต่อเดือน</span>
+            </div>
+            <div class="space-y-2 pt-1 text-sm text-white/95">
+              <div class="flex items-center gap-2.5"><span>${icons.check('w-4 h-4')}</span><span>ทุกอย่างใน Free</span></div>
+              <div class="flex items-center gap-2.5"><span>${icons.check('w-4 h-4')}</span><span>เชื่อม Smartwatch เฝ้าชีพจรแบบเรียลไทม์</span></div>
+              <div class="flex items-center gap-2.5"><span>${icons.check('w-4 h-4')}</span><span>เตือนถามว่าคุณโอเคไหม ระหว่างคุยสาย</span></div>
+              <div class="flex items-center gap-2.5"><span>${icons.check('w-4 h-4')}</span><span>ผู้ติดต่อฉุกเฉินไม่จำกัด</span></div>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <button onclick="toggleCurrentUserPlan()" class="tap-scale w-full py-3.5 rounded-full text-[16px] font-bold text-white shadow-sm cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">
+              ${pro ? 'เปลี่ยนกลับเป็น Free (โหมดตัวอย่าง)' : 'เริ่มใช้ Premium'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleCurrentUserPlan() {
+      if (!state.currentUser) return;
+      state.currentUser.plan = isPremium() ? 'free' : 'premium';
+      render();
+      showToast(isPremium() ? 'อัปเกรดเป็น Premium แล้ว!' : 'เปลี่ยนเป็นบัญชี Free แล้ว');
+    }
+
+    function toggleSwitchHTML(isOn, onclickExpr) {
+      return `
+        <button onclick="${onclickExpr}" class="relative w-[52px] h-[30px] rounded-full transition-colors shrink-0 cursor-pointer" style="background-color: ${isOn ? '#E26F10' : '#DED5CD'};">
+          <span class="absolute top-[3px] left-[3px] w-6 h-6 rounded-full bg-white shadow-sm transition-transform" style="transform: translateX(${isOn ? '22px' : '0px'});"></span>
+        </button>
+      `;
+    }
+
+    function renderOtherAccountSubScreen(sub) {
+      const titles = { contacts: 'ผู้ติดต่อฉุกเฉิน', notifications: 'การแจ้งเตือน', privacy: 'ความเป็นส่วนตัว', help: 'ศูนย์ช่วยเหลือ' };
+      const pro = isPremium();
+      const contacts = getContacts();
+      let body = '';
+      if (sub === 'contacts') {
+        body = `
+          <div class="rounded-[20px] p-3.5 flex items-center justify-between gap-2" style="background-color: ${pro ? '#E6F6EE' : '#FFF3E7'};">
+            <div class="text-xs font-bold" style="color: ${pro ? '#2E9D68' : '#D96813'};">
+              ${pro ? `Premium · เพิ่มผู้ติดต่อฉุกเฉินได้ไม่จำกัด (${contacts.length} คน)` : `บัญชี Free · จำกัดสูงสุด 1 คน (${Math.min(contacts.length, 1)}/1)`}
+            </div>
+            ${!pro ? `<button onclick="openAccountSubScreen('packages')" class="text-xs font-bold px-2.5 py-1 rounded-full text-white shrink-0 cursor-pointer" style="background-color: #E26F10;">อัปเกรด</button>` : ''}
+          </div>
+          <div class="space-y-2.5">
+            ${contacts.map((c, idx) => {
+              const lockedExtra = !pro && idx >= FREE_CONTACT_LIMIT;
+              return `
+                <div class="bg-white rounded-[20px] p-3.5 flex items-center justify-between border border-[#F5E9DE] shadow-sm ${lockedExtra ? 'opacity-65' : ''}">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background-color: ${lockedExtra ? '#F3ECE6' : '#FFF3E7'}; color: ${lockedExtra ? '#9B8573' : '#E26F10'};">${lockedExtra ? icons.lock('w-4 h-4') : icons.user('w-5 h-5')}</div>
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold truncate">${c.name} ${lockedExtra ? '<span class="text-xs font-normal text-[#8A715E]">(เฉพาะ Premium)</span>' : ''}</div>
+                      <div class="text-xs" style="color: #8A715E;">${c.phone}</div>
+                    </div>
+                  </div>
+                  <button onclick="removeEmergencyContact(${c.id})" class="tap-scale p-2 rounded-xl cursor-pointer" style="color: #D32F4A; background-color: #FFF1F3;">${icons.trash('w-4 h-4')}</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${canAddEmergencyContact() ? `
+            <form onsubmit="addEmergencyContactFromAccount(event)" class="bg-white rounded-[22px] p-4 border border-[#F5E9DE] shadow-sm space-y-3">
+              <div class="text-sm font-bold">เพิ่มผู้ติดต่อฉุกเฉิน</div>
+              <input id="new-contact-name" type="text" required placeholder="ชื่อ เช่น แม่, พ่อ, พี่สาว" class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-[#E7D8CA] outline-none focus:border-[#E26F10]" />
+              <input id="new-contact-phone" type="tel" required placeholder="เบอร์โทร เช่น 08x-xxx-xxxx" class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-[#E7D8CA] outline-none focus:border-[#E26F10]" />
+              <button type="submit" class="tap-scale w-full py-2.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer" style="background-color: #E26F10;">${icons.plus('w-4 h-4')} บันทึกผู้ติดต่อ</button>
+            </form>
+          ` : `
+            <div class="bg-white rounded-[22px] p-5 border border-[#F5E9DE] shadow-sm text-center space-y-3">
+              <div class="w-11 h-11 rounded-2xl mx-auto flex items-center justify-center" style="background-color: #FFF3E7; color: #E26F10;">${icons.lock('w-5 h-5')}</div>
+              <div>
+                <div class="text-sm font-bold">ครบโควตาบัญชี Free (1 คน) แล้ว</div>
+                <p class="text-xs mt-1 leading-relaxed" style="color: #7C6352;">อัปเกรดเป็น Premium เพื่อเพิ่มผู้ติดต่อฉุกเฉินได้ไม่จำกัด หรือลบเบอร์เดิมออก</p>
+              </div>
+              <button onclick="openAccountSubScreen('packages')" class="tap-scale w-full py-3 rounded-full text-xs font-bold text-white cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">อัปเกรดเป็น Premium (฿59/เดือน)</button>
+            </div>
+          `}
+        `;
+      } else if (sub === 'notifications') {
+        body = `
+          <div class="bg-white rounded-[22px] px-4 py-1 shadow-sm border border-[#F5E9DE] divide-y">
+            <div class="py-3.5 flex items-center justify-between gap-3">
+              <div><div class="text-sm font-bold">เตือนกลโกงใหม่ระบาด</div><div class="text-xs" style="color: #8A715E;">แจ้งเตือนทันทีเมื่อมีมุกมิจฉาชีพใหม่</div></div>
+              ${toggleSwitchHTML(state.settings.pushRiskAlert, "toggleAppSetting('pushRiskAlert')")}
+            </div>
+            <div class="py-3.5 flex items-center justify-between gap-3" style="border-color: #F5ECE4;">
+              <div><div class="text-sm font-bold">ทริคกันมิจฉาชีพประจำสัปดาห์</div><div class="text-xs" style="color: #8A715E;">สรุปสั้น ๆ อ่านง่ายสัปดาห์ละ 1 ครั้ง</div></div>
+              ${toggleSwitchHTML(state.settings.pushTips, "toggleAppSetting('pushTips')")}
+            </div>
+          </div>
+        `;
+      } else if (sub === 'privacy') {
+        body = `
+          <div class="bg-white rounded-[22px] p-5 shadow-sm border border-[#F5E9DE] space-y-3 text-xs leading-relaxed" style="color: #5C4334;">
+            <div class="text-sm font-bold" style="color: #2B1B10;">เจ้าหลอกข่อยดูแลข้อมูลของคุณอย่างไร</div>
+            <p>• <strong>ไม่บันทึกเสียงสนทนา:</strong> ระบบเฝ้าลมหายใจและชีพจรประมวลผลบนเครื่อง Android ของคุณแบบเรียลไทม์เท่านั้น</p>
+            <p>• <strong>ข้อมูลเบอร์โทรปลอดภัย:</strong> ส่งเฉพาะรหัสแฮชเพื่อตรวจสอบกับฐานข้อมูลมิจฉาชีพ</p>
+            <p>• <strong>ข้อมูล Smartwatch:</strong> ใช้เฉพาะค่าชีพจร BPM ระหว่างสาย ไม่ส่งออกภายนอก</p>
+          </div>
+        `;
+      } else {
+        body = `
+          <div class="bg-white rounded-[22px] p-5 shadow-sm border border-[#F5E9DE] space-y-3 text-xs leading-relaxed" style="color: #5C4334;">
+            <div class="text-sm font-bold" style="color: #2B1B10;">ศูนย์ช่วยเหลือ</div>
+            <p><strong>สายด่วนแจ้งภัยออนไลน์:</strong> โทร 1441 ได้ตลอด 24 ชั่วโมง</p>
+            <p><strong>เชื่อม Smartwatch:</strong> รองรับเฉพาะแพ็กเกจ Premium ฿59/เดือน</p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="px-5 pt-3 pb-6 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <button onclick="backToAccountMain()" class="tap-scale w-9 h-9 rounded-full flex items-center justify-center cursor-pointer hover:bg-[#FFF3E7]" style="color: #2B1B10;">${icons.chevronLeft('w-6 h-6')}</button>
+            <h1 class="text-[22px] font-bold" style="color: #2B1B10;">${titles[sub]}</h1>
+          </div>
+          ${body}
+        </div>
+      `;
+    }
+
+    function toggleAppSetting(key) { state.settings[key] = !state.settings[key]; render(); showToast('บันทึกการตั้งค่าแล้ว'); }
+    function addEmergencyContactFromAccount(e) {
+      e.preventDefault();
+      if (!canAddEmergencyContact()) { openPremiumLockSheet('ผู้ติดต่อฉุกเฉินไม่จำกัด', 'บัญชี Free เพิ่มผู้ติดต่อฉุกเฉินได้สูงสุด 1 คน'); return; }
+      const name = document.getElementById('new-contact-name').value.trim();
+      const phone = document.getElementById('new-contact-phone').value.trim();
+      if (!name || !phone) return;
+      state.currentUser.contacts.push({ id: Date.now(), name, phone });
+      render();
+      showToast(`เพิ่ม ${name} เป็นผู้ติดต่อฉุกเฉินแล้ว`);
+    }
+    function removeEmergencyContact(id) {
+      state.currentUser.contacts = state.currentUser.contacts.filter(c => c.id !== id);
+      render();
+      showToast('ลบผู้ติดต่อฉุกเฉินแล้ว');
+    }
+
+    // =========================================================================
+    // INTERACTIVE CALL & RECEIVE DEMO ENGINE (INCOMING -> ACTIVE -> POST-CALL & OUTGOING)
+    // =========================================================================
+    function stopAllCallTimers() {
+      stopRingtone();
+      if (state.callSession.timerId) { clearInterval(state.callSession.timerId); state.callSession.timerId = null; }
+      if (state.callSession.connectTimerId) { clearTimeout(state.callSession.connectTimerId); state.callSession.connectTimerId = null; }
+      if (state.callSession.calmTimerId) { clearInterval(state.callSession.calmTimerId); state.callSession.calmTimerId = null; }
+    }
+
+    function startIncomingCallDemo(type = 'unknown', customNumber = null) {
+      closeSheet();
+      stopAllCallTimers();
+      state.callSession.active = true;
+      state.callSession.mode = 'incoming';
+      state.callSession.incomingType = type;
+      state.callSession.number = customNumber || (type === 'danger' ? '099-888-7777' : '081-234-5678');
+      state.callSession.seconds = 0;
+      state.callSession.alertActive = false;
+      state.callSession.bpmValue = 78;
+      state.callSession.dialogueLine = '';
+      updateStatusBarTheme('dark');
+      renderOverlay();
+      startRingtone();
+    }
+
+    function answerIncomingCall() {
+      stopRingtone();
+      const targetMode = (isPremium() && state.smartwatch.connected) ? 'bpm' : 'breath';
+      startActiveCallSimulation(targetMode, false);
+    }
+
+    function startActiveCallSimulation(mode = 'breath', immediateAlert = false) {
+      if (mode === 'bpm' && !isPremium()) {
+        openPremiumLockSheet('เฝ้าชีพจรกับ Smartwatch', 'บัญชี Free ใช้ได้เฉพาะระบบเฝ้าลมหายใจ อัปเกรดเป็น Premium เพื่อเฝ้าชีพจรแบบเรียลไทม์');
+        return;
+      }
+      closeSheet();
+      stopAllCallTimers();
+      state.callSession.active = true;
+      state.callSession.mode = mode;
+      state.callSession.seconds = immediateAlert ? 134 : 0;
+      state.callSession.speakerOn = false;
+      state.callSession.mutedOn = false;
+      state.callSession.monitorOn = true;
+      state.callSession.alertActive = immediateAlert;
+      state.callSession.bpmValue = immediateAlert ? 118 : 78;
+      state.callSession.calmGuideOpen = false;
+      state.callSession.dialogueLine = immediateAlert
+        ? 'ปลายสาย: "รีบโอนเงินตรวจสอบบัญชีภายใน 5 นาที ไม่งั้นจะถูกอายัด!"'
+        : 'ปลายสาย: "สวัสดีครับ โทรจากเจ้าหน้าที่ สภ.เมือง ขอตรวจสอบข้อมูลด่วนครับ..."';
+      updateStatusBarTheme('dark');
+      renderOverlay();
+      if (immediateAlert) playAlertChime();
+
+      state.callSession.timerId = setInterval(() => {
+        state.callSession.seconds++;
+        const s = state.callSession.seconds;
+        const timerEl = document.getElementById('incall-timer');
+        if (timerEl) timerEl.textContent = `กำลังสนทนา · ${formatTimer(s)}`;
+
+        if (!state.callSession.calmGuideOpen && state.callSession.monitorOn && !state.callSession.alertActive) {
+          if (s === 2) {
+            state.callSession.dialogueLine = 'ปลายสาย: "บัญชีคุณมีส่วนเกี่ยวข้องกับคดีฟอกเงิน ห้ามบอกใครเด็ดขาด!"';
+            if (state.callSession.mode === 'bpm') state.callSession.bpmValue = 96;
+            renderOverlay();
+          } else if (s === 4) {
+            state.callSession.dialogueLine = 'ปลายสาย: "รีบโอนเงินทั้งหมดมาตรวจสอบเดี๋ยวนี้ ไม่งั้นออกหมายจับ!"';
+            if (state.callSession.mode === 'bpm') state.callSession.bpmValue = 118;
+            state.callSession.alertActive = true;
+            playAlertChime();
+            renderOverlay();
+          }
+        }
+      }, 1000);
+    }
+
+    function startOutgoingCall(number, label, kind = 'contact') {
+      closeSheet();
+      stopAllCallTimers();
+      state.callSession.active = true;
+      state.callSession.mode = 'outgoing';
+      state.callSession.number = number;
+      state.callSession.calleeName = label;
+      state.callSession.outgoingKind = kind;
+      state.callSession.outgoingConnected = false;
+      state.callSession.seconds = 0;
+      state.callSession.speakerOn = false;
+      state.callSession.mutedOn = false;
+      state.callSession.dialogueLine = 'กำลังเชื่อมต่อสัญญาณ...';
+      updateStatusBarTheme('dark');
+      renderOverlay();
+      startDialTone();
+
+      state.callSession.connectTimerId = setTimeout(() => {
+        stopRingtone();
+        state.callSession.outgoingConnected = true;
+        state.callSession.dialogueLine = kind === 'hotline'
+          ? 'เจ้าหน้าที่ 1441: "สวัสดีครับ ศูนย์ AOC 1441 ยินดีช่วยเหลือครับ ใจเย็น ๆ แจ้งรายละเอียดได้เลยครับ"'
+          : `${label.split(' ')[0]}: "ฮัลโหล มีอะไรเหรอ ใจเย็น ๆ เล่าให้ฟังก่อน อย่าเพิ่งโอนเงินนะ!"`;
+        renderOverlay();
+
+        state.callSession.timerId = setInterval(() => {
+          state.callSession.seconds++;
+          const el = document.getElementById('outgoing-timer');
+          if (el) el.textContent = `กำลังสนทนา · ${formatTimer(state.callSession.seconds)}`;
+        }, 1000);
+      }, 2200);
+    }
+
+    function tryOpenInCallBpm() {
+      if (!isPremium()) {
+        openPremiumLockSheet('เฝ้าชีพจรแบบเรียลไทม์ (118 BPM)', 'บัญชี Free ใช้ได้เฉพาะโหมดตรวจลมหายใจ อัปเกรดเป็น Premium เพื่อเชื่อม Smartwatch เฝ้าชีพจร');
+        return;
+      }
+      if (!state.smartwatch.connected) {
+        closeOverlay();
+        showToast('กรุณาเชื่อม Watch S9 ในหน้าเชื่อม Smartwatch ก่อน');
+        openAccountSubScreen('smartwatch');
+        return;
+      }
+      startActiveCallSimulation('bpm', true);
+    }
+
+    function closeOverlay() {
+      stopAllCallTimers();
+      state.callSession.active = false;
+      state.callSession.mode = null;
+      const layer = document.getElementById('overlay-layer');
+      layer.classList.add('hidden');
+      layer.innerHTML = '';
+      if (state.isLoggedIn) updateStatusBarTheme(state.activeTab === 'home' ? 'orange' : 'light');
+      else updateStatusBarTheme('light');
+    }
+
+    function renderOverlay() {
+      const layer = document.getElementById('overlay-layer');
+      layer.classList.remove('hidden');
+      const pro = isPremium();
+
+      // 1) INCOMING CALL SCREEN (Page 5 + Live Ringing)
+      if (state.callSession.mode === 'incoming') {
+        const isDanger = state.callSession.incomingType === 'danger';
+        layer.innerHTML = `
+          <div class="flex-1 flex flex-col justify-between pt-11 pb-8 px-5 text-white" style="background: radial-gradient(circle at 50% 25%, #3B2415 0%, #24150C 72%);">
+            <div class="text-center space-y-1.5">
+              <div class="flex justify-center gap-1.5 mb-3">
+                <button onclick="startIncomingCallDemo('unknown')" class="text-xs px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${!isDanger ? '#E26F10' : 'rgba(255,255,255,0.12)'};">แบบเบอร์ใหม่</button>
+                <button onclick="startIncomingCallDemo('danger')" class="text-xs px-2.5 py-1 rounded-full cursor-pointer" style="background-color: ${isDanger ? '#D32F4A' : 'rgba(255,255,255,0.12)'};">แบบมิจฉาชีพ</button>
+              </div>
+              <div class="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full" style="background-color: rgba(255,255,255,0.1);">
+                <span class="w-2 h-2 rounded-full live-dot" style="background-color: #FFAA52;"></span>
+                <span>สายเรียกเข้า · โหมด ${pro ? 'Premium (ชีพจร)' : 'Free (ลมหายใจ)'}</span>
+              </div>
+              <div class="text-[32px] font-bold tracking-tight tabular-nums pt-1">${state.callSession.number}</div>
+              <div class="text-sm font-medium" style="color: ${isDanger ? '#FF8B9C' : 'rgba(255,255,255,0.75)'};">${isDanger ? 'พบประวัติรายงาน 64 ครั้ง · เสี่ยงสูง' : 'ไม่รู้จักเบอร์นี้'}</div>
+            </div>
+
+            <div class="alert-drop bg-white rounded-[26px] p-5 space-y-3.5 shadow-2xl" style="color: #2B1B10;">
+              <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0" style="background-color: ${isDanger ? '#D32F4A' : '#E26F10'};">
+                  ${isDanger ? icons.alertTriangle('w-6 h-6') : icons.shieldCheck('w-6 h-6')}
+                </div>
+                <div>
+                  <div class="text-[17px] font-bold leading-snug" style="color: ${isDanger ? '#D32F4A' : '#D96813'};">
+                    ${isDanger ? 'เสี่ยงสูง · เบอร์มิจฉาชีพ' : 'เบอร์ใหม่เอี่ยม ยังไม่มีประวัติ'}
+                  </div>
+                  <div class="text-xs font-medium" style="color: #7C6352;">
+                    ${isDanger ? 'แอบอ้างเจ้าหน้าที่รัฐ · อย่าเพิ่งเชื่อ!' : 'ระวังตัวไว้ก่อนเด้อ'}
+                  </div>
+                </div>
+              </div>
+              <p class="text-xs leading-relaxed" style="color: #3D281B;">อย่าบอกเลขบัตร รหัส OTP หรือโอนเงินให้ใครทางโทรศัพท์ ไม่ว่าจะอ้างว่าเป็นใคร</p>
+              <button onclick="openQuickTipsSheet()" class="tap-scale w-full py-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer" style="background-color: #FFF3E7; color: #D96813;">
+                ${icons.bulb('w-4 h-4')} ดูทริคมิจฉาชีพระหว่างสาย
+              </button>
+            </div>
+
+            <div class="flex items-center justify-around pt-2">
+              <button onclick="rejectIncomingCall()" class="tap-scale flex flex-col items-center gap-2 cursor-pointer">
+                <div class="w-[70px] h-[70px] rounded-full flex items-center justify-center text-white shadow-lg" style="background-color: #E26F10;">${icons.x('w-7 h-7')}</div>
+                <span class="text-sm font-medium text-white/90">ปฏิเสธ</span>
+              </button>
+              <button onclick="answerIncomingCall()" class="tap-scale flex flex-col items-center gap-2 cursor-pointer">
+                <div class="ring-bounce w-[70px] h-[70px] rounded-full flex items-center justify-center text-white shadow-lg" style="background-color: #2E9D68;">${icons.phone('w-7 h-7')}</div>
+                <span class="text-sm font-bold text-white">รับสาย</span>
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 2) OUTGOING CALL SCREEN (1441 Hotline or Emergency Contact)
+      if (state.callSession.mode === 'outgoing') {
+        const connected = state.callSession.outgoingConnected;
+        const isHotline = state.callSession.outgoingKind === 'hotline';
+        layer.innerHTML = `
+          <div class="flex-1 flex flex-col justify-between pt-12 pb-8 px-5 text-white" style="background: radial-gradient(circle at 50% 38%, #342114 0%, #1F120A 74%);">
+            <div class="text-center space-y-1.5">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold" style="background-color: ${connected ? 'rgba(46,157,104,0.25)' : 'rgba(226,111,16,0.25)'}; color: ${connected ? '#7AE5B1' : '#FFAA52'};">
+                <span class="w-2 h-2 rounded-full live-dot" style="background-color: currentColor;"></span>
+                ${connected ? 'เชื่อมต่อสายแล้ว' : 'กำลังโทรออก...'}
+              </span>
+              <div class="text-[28px] font-bold tracking-tight pt-1">${state.callSession.number}</div>
+              <div class="text-sm text-white/85">${state.callSession.calleeName}</div>
+              <div id="outgoing-timer" class="text-xs text-white/65 tabular-nums pt-0.5">${connected ? `กำลังสนทนา · ${formatTimer(state.callSession.seconds)}` : 'รอปลายสายรับ...'}</div>
+            </div>
+
+            <div class="flex flex-col items-center gap-5">
+              <div class="relative w-40 h-40 flex items-center justify-center">
+                <div class="call-ring-2 absolute inset-0 rounded-full border" style="border-color: ${connected ? 'rgba(46,157,104,0.3)' : 'rgba(226,111,16,0.3)'};"></div>
+                <div class="call-ring-1 absolute inset-4 rounded-full border-2" style="border-color: ${connected ? '#2E9D68' : '#E26F10'};"></div>
+                <div class="w-24 h-24 rounded-full flex items-center justify-center" style="background-color: rgba(255,255,255,0.1); color: #FFFFFF;">
+                  ${isHotline ? icons.shieldCheck('w-11 h-11') : icons.user('w-11 h-11')}
+                </div>
+              </div>
+
+              <!-- Live Simulated Speech Box -->
+              <div class="w-full rounded-2xl p-3.5 text-center text-xs leading-relaxed" style="background-color: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.12); color: #FFF3E7;">
+                ${state.callSession.dialogueLine}
+              </div>
+            </div>
+
+            <div class="space-y-5">
+              <div class="flex items-center justify-center gap-8">
+                <button onclick="toggleCallSpeaker()" class="tap-scale flex flex-col items-center gap-1.5 cursor-pointer">
+                  <div class="w-14 h-14 rounded-2xl flex items-center justify-center" style="background-color: ${state.callSession.speakerOn ? '#FFFFFF' : 'rgba(255,255,255,0.12)'}; color: ${state.callSession.speakerOn ? '#2B1B10' : '#FFFFFF'};">${icons.volume('w-6 h-6')}</div>
+                  <span class="text-xs text-white/80">ลำโพง</span>
+                </button>
+                <button onclick="toggleCallMute()" class="tap-scale flex flex-col items-center gap-1.5 cursor-pointer">
+                  <div class="w-14 h-14 rounded-2xl flex items-center justify-center" style="background-color: ${state.callSession.mutedOn ? '#FFFFFF' : 'rgba(255,255,255,0.12)'}; color: ${state.callSession.mutedOn ? '#2B1B10' : '#FFFFFF'};">${icons.micOff('w-6 h-6')}</div>
+                  <span class="text-xs text-white/80">ปิดไมค์</span>
+                </button>
+              </div>
+              <button onclick="hangUpOutgoingCall()" class="tap-scale w-full py-4 rounded-full flex items-center justify-center text-white shadow-lg cursor-pointer" style="background-color: #D32F4A;">
+                ${icons.phoneOff('w-6 h-6')}
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 3) ACTIVE IN-CALL SCREEN (Page 6 BPM on Premium OR Page 11 Breathing on Free)
+      const isBpm = state.callSession.mode === 'bpm';
+      const isAlert = state.callSession.alertActive && state.callSession.monitorOn;
+      const guiding = state.callSession.calmGuideOpen;
+
+      const alertTitle = isBpm ? 'คุณโอเคไหม?' : 'หายใจเร็วกว่าปกติ';
+      const alertSub = isBpm
+        ? `ชีพจรขึ้นไป ${state.callSession.bpmValue} ใจเย็น ๆ อย่าเพิ่งรีบโอนเงิน`
+        : 'หายใจลึก ๆ ช้า ๆ ก่อน อย่าเพิ่งรีบโอนเงิน';
+      const primaryBtnText = isBpm ? 'พักสายตั้งสติ 10 วิ' : 'หายใจลึก ๆ 10 วิ';
+      const pillText = isAlert
+        ? (isBpm ? `${state.callSession.bpmValue} BPM · สูงกว่าปกติ` : 'หายใจเร็วผิดปกติ')
+        : (isBpm ? `${state.callSession.bpmValue} BPM · ปกติ` : 'กำลังเฝ้าลมหายใจ · ปกติ');
+
+      layer.innerHTML = `
+        <div class="flex-1 flex flex-col justify-between pt-11 pb-6 px-5 text-white" style="background: radial-gradient(circle at 50% 45%, #3B2415 0%, #22140B 72%);">
+          <!-- Top Alert / Status Zone -->
+          <div class="min-h-[150px]">
+            ${guiding ? `
+              <div class="alert-drop rounded-[24px] p-4 shadow-2xl text-center space-y-2" style="background-color: #FFF9F4; color: #2B1B10;">
+                <div class="flex items-center justify-between text-xs font-bold" style="color: #D96813;">
+                  <span class="flex items-center gap-1">${isBpm ? icons.heartPulse('w-4 h-4') : icons.wind('w-4 h-4')} ${primaryBtnText}</span>
+                  <button onclick="finishCalmGuide()" class="cursor-pointer" style="color: #8A715E;">ข้าม</button>
+                </div>
+                <div class="flex items-center justify-center py-1">
+                  <div class="breathe-orb w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl font-bold shadow-md tabular-nums" style="background: linear-gradient(135deg, #E26F10, #FFAA52);">
+                    <span id="calm-count">${state.callSession.calmCountdown}</span>
+                  </div>
+                </div>
+                <div id="calm-cue" class="text-sm font-bold">หายใจเข้าช้า ๆ ทางจมูก...</div>
+                <div class="text-xs" style="color: #7C6352;">พักเสียงปลายสายชั่วคราว ใจเย็น ๆ อย่าเพิ่งโอนเงิน</div>
+              </div>
+            ` : isAlert ? `
+              <div class="alert-drop rounded-[24px] p-4 shadow-2xl space-y-3" style="background-color: #FFF9F4; color: #2B1B10;">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5 text-xs font-semibold" style="color: #8A715E;">
+                    <span class="w-4 h-4 rounded-full flex items-center justify-center text-white" style="background-color: #E26F10;">${icons.shieldCheck('w-2.5 h-2.5')}</span>
+                    เจ้าหลอกข่อย · ตอนนี้
+                  </div>
+                  ${isBpm ? `
+                    <button onclick="startActiveCallSimulation('breath', true)" class="text-xs font-semibold px-2 py-0.5 rounded-full cursor-pointer" style="background-color: #FFF0E0; color: #D96813;">ดูแบบลมหายใจ</button>
+                  ` : `
+                    <button onclick="tryOpenInCallBpm()" class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full cursor-pointer" style="background-color: #FFF0E0; color: #D96813;">${!pro ? icons.lock('w-3 h-3') : ''} ชีพจร BPM</button>
+                  `}
+                </div>
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0" style="background-color: #E26F10;">
+                    ${isBpm ? icons.heartPulse('w-6 h-6') : icons.wind('w-6 h-6')}
+                  </div>
+                  <div>
+                    <div class="text-[18px] font-bold leading-snug" style="color: #2B1B10;">${alertTitle}</div>
+                    <div class="text-xs" style="color: #7C6352;">${alertSub}</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-5 gap-2">
+                  <button onclick="startCalmGuide()" class="tap-scale col-span-3 py-2.5 rounded-full text-xs font-bold text-white cursor-pointer" style="background-color: #E26F10;">${primaryBtnText}</button>
+                  <button onclick="markUserCalm()" class="tap-scale col-span-2 py-2.5 rounded-full text-xs font-bold cursor-pointer" style="background-color: #FFF0E0; color: #C25A0A;">ฉันโอเค</button>
+                </div>
+              </div>
+            ` : `
+              <div class="rounded-[22px] p-3.5 space-y-2" style="background-color: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full live-dot" style="background-color: #2E9D68;"></span>
+                    <span class="text-xs text-white/90">${isBpm ? `Watch S9 กำลังวัดชีพจร (${state.callSession.bpmValue} BPM)` : 'กำลังวิเคราะห์จังหวะลมหายใจ...'}</span>
+                  </div>
+                  <button onclick="retriggerCallAlert()" class="text-xs font-bold px-2.5 py-1 rounded-full cursor-pointer shrink-0" style="background-color: rgba(226,111,16,0.38); color: #FFAA52;">เร่งเตือนเลย</button>
+                </div>
+                <div class="text-xs text-white/70">ระบบกำลังฟังสัญญาณความเครียดอัตโนมัติ (แจ้งเตือนใน 4 วิ)</div>
+              </div>
+            `}
+          </div>
+
+          <!-- Center Rings + Status + Live Dialogue Caption -->
+          <div class="flex flex-col items-center gap-3">
+            <div class="relative w-36 h-36 flex items-center justify-center">
+              <div class="call-ring-2 absolute inset-0 rounded-full border" style="border-color: ${isAlert ? 'rgba(226,111,16,0.3)' : 'rgba(46,157,104,0.28)'};"></div>
+              <div class="call-ring-1 absolute inset-3.5 rounded-full border-2" style="border-color: ${isAlert ? '#E26F10' : '#2E9D68'};"></div>
+              <div class="w-20 h-20 rounded-full flex items-center justify-center" style="background-color: rgba(255,255,255,0.1); color: rgba(255,255,255,0.75);">${icons.user('w-10 h-10')}</div>
+            </div>
+
+            <div class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold text-white shadow-sm" style="background-color: ${isAlert ? '#E26F10' : '#2E9D68'};">
+              ${isAlert ? (isBpm ? icons.heartPulse('w-4 h-4') : icons.wind('w-4 h-4')) : icons.check('w-4 h-4')}
+              <span>${pillText}</span>
+            </div>
+
+            <div class="text-center">
+              <div class="text-[26px] font-bold tracking-tight tabular-nums leading-tight">${state.callSession.number}</div>
+              <div id="incall-timer" class="text-xs text-white/75 mt-0.5 tabular-nums">กำลังสนทนา · ${formatTimer(state.callSession.seconds)}</div>
+            </div>
+
+            <!-- Live Simulated Scammer Caption -->
+            <div class="w-full rounded-2xl px-3.5 py-2.5 text-center text-xs leading-snug" style="background-color: rgba(255,255,255,0.08); color: #FFE8D4;">
+              ${guiding ? '🔇 พักเสียงปลายสายชั่วคราว — กำลังตั้งสติ 10 วินาที' : state.callSession.dialogueLine}
+            </div>
+          </div>
+
+          <!-- Bottom Controls -->
+          <div class="space-y-4">
+            <div class="flex items-center justify-center gap-7">
+              <button onclick="toggleCallSpeaker()" class="tap-scale flex flex-col items-center gap-1.5 cursor-pointer">
+                <div class="w-13 h-13 w-14 h-14 rounded-2xl flex items-center justify-center" style="background-color: ${state.callSession.speakerOn ? '#FFFFFF' : 'rgba(255,255,255,0.12)'}; color: ${state.callSession.speakerOn ? '#2B1B10' : '#FFFFFF'};">${icons.volume('w-6 h-6')}</div>
+                <span class="text-xs text-white/80">ลำโพง</span>
+              </button>
+
+              <button onclick="toggleCallMonitor()" class="tap-scale flex flex-col items-center gap-1.5 cursor-pointer">
+                <div class="w-14 h-14 rounded-2xl flex items-center justify-center" style="background-color: ${state.callSession.monitorOn ? '#E26F10' : 'rgba(255,255,255,0.12)'}; color: #FFFFFF;">${isBpm ? icons.heartPulse('w-6 h-6') : icons.wind('w-6 h-6')}</div>
+                <span class="text-xs font-semibold text-white">${isBpm ? 'เฝ้าชีพจร' : 'เฝ้าลมหายใจ'}</span>
+              </button>
+
+              <button onclick="handleWatchBtnInCall()" class="tap-scale flex flex-col items-center gap-1.5 cursor-pointer">
+                <div class="relative w-14 h-14 rounded-2xl flex items-center justify-center" style="background-color: rgba(255,255,255,0.12); color: ${pro ? '#FFFFFF' : 'rgba(255,255,255,0.45)'};">
+                  ${icons.watch('w-6 h-6')}
+                  ${!pro ? `<span class="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-white" style="background-color: #E26F10;">${icons.lock('w-3 h-3')}</span>` : ''}
+                </div>
+                <span class="text-xs text-white/80">นาฬิกา</span>
+              </button>
+            </div>
+
+            <button onclick="hangUpActiveCall()" class="tap-scale w-full py-3.5 rounded-full flex items-center justify-center text-white shadow-lg cursor-pointer" style="background: linear-gradient(135deg, #E26F10 0%, #D96813 100%);">${icons.phoneOff('w-6 h-6')}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleWatchBtnInCall() {
+      if (!isPremium()) { openPremiumLockSheet('เชื่อม Smartwatch ระหว่างสาย', 'บัญชี Free ไม่รองรับการเชื่อม Smartwatch กรุณาอัปเกรดเป็น Premium เพื่อใช้งาน'); return; }
+      openAccountSubScreen('smartwatch');
+    }
+
+    function rejectIncomingCall() {
+      state.blockedCount++;
+      closeOverlay();
+      render();
+      showToast('ปฏิเสธสายเสี่ยงแล้ว · บันทึกสถิติความปลอดภัย +1');
+    }
+
+    function hangUpOutgoingCall() {
+      const target = state.callSession.calleeName || state.callSession.number;
+      const dur = formatTimer(state.callSession.seconds);
+      closeOverlay();
+      render();
+      showToast(`วางสาย ${target} แล้ว (${dur})`);
+    }
+
+    function hangUpActiveCall() {
+      const num = state.callSession.number;
+      const dur = formatTimer(state.callSession.seconds);
+      closeOverlay();
+      render();
+      // Open Post-Call Summary Sheet!
+      openSheet(`
+        <div class="space-y-4">
+          <div class="text-center space-y-1">
+            <div class="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center text-white shadow-sm" style="background-color: #E26F10;">${icons.shieldCheck('w-6 h-6')}</div>
+            <div class="text-lg font-bold pt-1">วางสายแล้ว (${dur})</div>
+            <div class="text-xs" style="color: #7C6352;">เบอร์ ${num} · สายเมื่อครู่สงสัยว่าเป็นมิจฉาชีพไหม?</div>
+          </div>
+          <div class="grid grid-cols-1 gap-2">
+            <button onclick="closeSheet(); openCheckTab('phone', '${num}')" class="tap-scale w-full py-3 rounded-full text-sm font-bold text-white cursor-pointer" style="background-color: #E26F10;">ตรวจสอบประวัติเบอร์นี้</button>
+            <button onclick="closeSheet(); openReportSheet('phone', '${num}')" class="tap-scale w-full py-3 rounded-full text-sm font-bold cursor-pointer" style="background-color: #FFF1F3; color: #D32F4A;">รายงานเป็นเบอร์มิจฉาชีพ</button>
+            <button onclick="closeSheet(); startOutgoingCall('1441', 'สายด่วนศูนย์ AOC 1441', 'hotline')" class="tap-scale w-full py-3 rounded-full text-sm font-bold cursor-pointer" style="background-color: #FFF3E7; color: #D96813;">โทรปรึกษาสายด่วน 1441</button>
+            <button onclick="closeSheet()" class="tap-scale w-full py-2 text-xs font-bold cursor-pointer" style="color: #8A715E;">ปิดหน้าต่าง</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function toggleCallSpeaker() { state.callSession.speakerOn = !state.callSession.speakerOn; renderOverlay(); }
+    function toggleCallMute() { state.callSession.mutedOn = !state.callSession.mutedOn; renderOverlay(); }
+    function toggleCallMonitor() { state.callSession.monitorOn = !state.callSession.monitorOn; renderOverlay(); }
+
+    function markUserCalm() {
+      state.callSession.alertActive = false;
+      state.callSession.calmGuideOpen = false;
+      state.callSession.bpmValue = 78;
+      renderOverlay();
+      showToast('ดีมาก! ใจเย็น ๆ และอย่าเพิ่งโอนเงินนะ');
+    }
+
+    function retriggerCallAlert() {
+      state.callSession.monitorOn = true;
+      state.callSession.alertActive = true;
+      if (state.callSession.mode === 'bpm') state.callSession.bpmValue = 118;
+      state.callSession.dialogueLine = 'ปลายสาย: "รีบโอนเงินทั้งหมดมาตรวจสอบเดี๋ยวนี้ ไม่งั้นออกหมายจับ!"';
+      playAlertChime();
+      renderOverlay();
+    }
+
+    function startCalmGuide() {
+      state.callSession.calmGuideOpen = true;
+      state.callSession.calmCountdown = 10;
+      renderOverlay();
+      if (state.callSession.calmTimerId) clearInterval(state.callSession.calmTimerId);
+      state.callSession.calmTimerId = setInterval(() => {
+        state.callSession.calmCountdown--;
+        const countEl = document.getElementById('calm-count');
+        const cueEl = document.getElementById('calm-cue');
+        const c = state.callSession.calmCountdown;
+        if (countEl) countEl.textContent = c;
+        if (cueEl) {
+          if (c > 6) cueEl.textContent = 'หายใจเข้าช้า ๆ ทางจมูก...';
+          else if (c > 4) cueEl.textContent = 'กลั้นไว้เบา ๆ สักครู่...';
+          else cueEl.textContent = 'ค่อย ๆ ผ่อนลมหายใจออกช้า ๆ...';
+        }
+        if (c <= 0) finishCalmGuide();
+      }, 1000);
+    }
+
+    function finishCalmGuide() {
+      if (state.callSession.calmTimerId) { clearInterval(state.callSession.calmTimerId); state.callSession.calmTimerId = null; }
+      state.callSession.calmGuideOpen = false;
+      state.callSession.alertActive = false;
+      state.callSession.bpmValue = 78;
+      renderOverlay();
+      showToast('ชีพจรและลมหายใจกลับมาปกติแล้ว ตั้งสติก่อนตัดสินใจนะ');
+    }
+
+    // =========================================================================
+    // BOTTOM SHEETS
+    // =========================================================================
+    function openSheet(innerHTML) {
+      const layer = document.getElementById('sheet-layer');
+      layer.classList.remove('hidden');
+      layer.innerHTML = `
+        <div class="flex-1" onclick="closeSheet()"></div>
+        <div class="sheet-enter bg-white rounded-t-[28px] p-5 pb-7 max-h-[82%] overflow-y-auto no-scrollbar shadow-2xl" style="color: #2B1B10;">
+          <div class="w-10 h-1 rounded-full mx-auto mb-4" style="background-color: #E2D5C8;"></div>
+          ${innerHTML}
+        </div>
+      `;
+    }
+
+    function closeSheet() {
+      const layer = document.getElementById('sheet-layer');
+      layer.classList.add('hidden');
+      layer.innerHTML = '';
+    }
+
+    function openNotificationsSheet() {
+      state.notifications.forEach(n => n.unread = false);
+      render();
+      openSheet(`
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="text-lg font-bold">การแจ้งเตือน</div>
+          <button onclick="closeSheet()" class="text-xs font-bold cursor-pointer" style="color: #E26F10;">ปิด</button>
+        </div>
+        <div class="space-y-2.5">
+          ${state.notifications.map(n => `
+            <div class="rounded-2xl p-3.5 border" style="background-color: ${n.type === 'danger' ? '#FFF4F6' : '#FFFAF5'}; border-color: ${n.type === 'danger' ? '#F6CFD6' : '#F2E3D5'};">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-sm font-bold" style="color: ${n.type === 'danger' ? '#D32F4A' : '#2B1B10'};">${n.title}</div>
+                <span class="text-xs shrink-0" style="color: #8A715E;">${n.time}</span>
+              </div>
+              <p class="text-xs mt-1 leading-relaxed" style="color: #6B4D42;">${n.desc}</p>
+            </div>
+          `).join('')}
+        </div>
+      `);
+    }
+
+    function openDialSheet(number, label, kind = 'contact') {
+      openSheet(`
+        <div class="text-center space-y-3 py-1">
+          <div class="w-14 h-14 rounded-full mx-auto flex items-center justify-center text-white shadow-sm" style="background-color: #E26F10;">${icons.phone('w-7 h-7')}</div>
+          <div>
+            <div class="text-xs font-semibold" style="color: #8A715E;">ยืนยันการโทรออก</div>
+            <div class="text-2xl font-bold mt-0.5 tabular-nums">${number}</div>
+            <div class="text-sm mt-0.5" style="color: #6B4D42;">${label}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-2">
+            <button onclick="closeSheet()" class="tap-scale py-3 rounded-full text-sm font-bold cursor-pointer" style="background-color: #FFF3E7; color: #7C6352;">ยกเลิก</button>
+            <button onclick="startOutgoingCall('${number}', '${label}', '${kind}')" class="tap-scale py-3 rounded-full text-sm font-bold text-white cursor-pointer" style="background-color: #2E9D68;">โทรเลย</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function openReportSheet(kind, target) {
+      const patterns = ['แอบอ้างเจ้าหน้าที่รัฐ', 'ชวนลงทุนกำไรสูง', 'หลอกโอนเงิน/บัญชีม้า', 'ส่งลิงก์พัสดุ/SMS ปลอม'];
+      openSheet(`
+        <form onsubmit="submitScamReport(event, '${kind}', '${target}')" class="space-y-3.5">
+          <div>
+            <div class="text-lg font-bold">รายงาน${kind === 'phone' ? 'เบอร์มิจฉาชีพ' : 'บัญชีต้องสงสัย'}</div>
+            <div class="text-xs mt-0.5" style="color: #8A715E;">เป้าหมาย: <strong style="color: #2B1B10;">${target}</strong></div>
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold" style="color: #6B4D42;">รูปแบบการหลอกลวง</label>
+            <select id="report-pattern" class="w-full rounded-xl px-3.5 py-2.5 text-sm border border-[#E7D8CA] bg-white outline-none">
+              ${patterns.map(p => `<option value="${p}">${p}</option>`).join('')}
+            </select>
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold" style="color: #6B4D42;">รายละเอียดเพิ่มเติม (ถ้ามี)</label>
+            <textarea id="report-note" rows="2" placeholder="เช่น อ้างเป็นตำรวจ สภ.เมือง ให้แอดไลน์..." class="w-full rounded-xl px-3.5 py-2 text-sm border border-[#E7D8CA] outline-none"></textarea>
+          </div>
+          <button type="submit" class="tap-scale w-full py-3 rounded-full text-sm font-bold text-white cursor-pointer" style="background-color: #D32F4A;">ส่งรายงานเพื่อเตือนคนอื่น</button>
+        </form>
+      `);
+    }
+
+    function submitScamReport(e, kind, target) {
+      e.preventDefault();
+      const pattern = document.getElementById('report-pattern').value;
+      const digits = cleanDigits(target);
+      if (kind === 'phone') {
+        if (phoneDB[digits] && phoneDB[digits].status === 'danger') phoneDB[digits].reports += 1;
+        else phoneDB[digits] = { status: 'danger', display: target, reports: 1, firstSeen: 'เมื่อสักครู่', pattern };
+      } else {
+        if (accountDB[digits] && accountDB[digits].status === 'danger') accountDB[digits].reports += 1;
+        else accountDB[digits] = { status: 'danger', display: target, bank: state.accountBank, reports: 1, firstSeen: 'เมื่อสักครู่', pattern };
+      }
+      closeSheet();
+      render();
+      showToast('ขอบคุณที่ช่วยรายงาน! อัปเดตข้อมูลแล้ว');
+    }
+
+    function openQuickTipsSheet() {
+      openSheet(`
+        <div class="flex items-center justify-between mb-3">
+          <div class="text-base font-bold flex items-center gap-2" style="color: #D96813;">${icons.bulb('w-5 h-5')} เช็กลิสต์กันมิจฉาชีพระหว่างสาย</div>
+          <button onclick="closeSheet()" class="text-xs font-bold cursor-pointer" style="color: #8A715E;">ปิด</button>
+        </div>
+        <div class="space-y-2.5 text-xs leading-relaxed">
+          <div class="p-3 rounded-2xl" style="background-color: #FFF3E7;"><strong style="color: #D96813;">1. เร่งให้โอนเงินทันที = มิจฉาชีพ</strong><br/>วางสายก่อนแล้วตั้งสติ อย่าโอนตามคำบอกทางโทรศัพท์</div>
+          <div class="p-3 rounded-2xl" style="background-color: #FFF3E7;"><strong style="color: #D96813;">2. ห้ามบอก OTP / ห้ามกดลิงก์ / ห้ามโหลดแอป</strong><br/>เจ้าหน้าที่รัฐและธนาคารไม่เคยให้ทำสิ่งนี้</div>
+          <div class="p-3 rounded-2xl" style="background-color: #FFF3E7;"><strong style="color: #D96813;">3. สงสัยให้วางสายแล้วโทร 1441</strong><br/>โทรกลับเบอร์ทางการด้วยตัวเองเสมอ</div>
+        </div>
+      `);
+    }
+
+    render();
+  </script>
+</body>
+</html>
